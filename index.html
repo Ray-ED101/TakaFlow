@@ -10,6 +10,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js for responsive data visualization -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Identity Services (Native One-Tap / Credential Sign-In without cross-domain popup issues) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- EmailJS Browser SDK for Real Email OTP Delivery -->
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <!-- Google Fonts: Inter & JetBrains Mono for crisp tabular numbers -->
@@ -836,6 +838,7 @@
     import {
       getAuth,
       GoogleAuthProvider,
+      signInWithCredential,
       signInWithPopup,
       signInAnonymously,
       signInWithCustomToken,
@@ -858,9 +861,8 @@
       appId: "1:950854580596:web:2537aca44c646898fdd421"
     };
 
-    const firebaseConfig = typeof __firebase_config !== 'undefined'
-      ? JSON.parse(__firebase_config)
-      : DEFAULT_FIREBASE_CONFIG;
+    // Optional: Paste your Google Web OAuth Client ID (from Firebase Auth -> Sign-in method -> Google -> Web SDK configuration) for native GIS sign-in
+    const GOOGLE_WEB_CLIENT_ID = localStorage.getItem('takaflow_google_web_client_id') || '';
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'takaflow-bd';
 
     let firebaseApp = null;
@@ -1446,14 +1448,19 @@
         });
         showToast('Signed in with Google (Cloud Sync Active)');
       } catch (err) {
-        if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
-          showAuthError('Your browser blocked the Google Sign-In popup. Please allow pop-ups for this site in your browser settings (or turn off Brave Shields for this site) and tap "Continue with Google" again.');
-        } else if (err && err.code === 'auth/unauthorized-domain') {
-          showAuthError('Domain not authorized yet: Add "ray-ed101.github.io" in Firebase Console → Authentication → Settings → Authorized domains.');
-        } else if (err && err.code === 'auth/operation-not-allowed') {
-          showAuthError('Enable Google Sign-In in Firebase Console → Authentication → Sign-in method → Google.');
-        } else if (err && err.code !== 'auth/popup-closed-by-user') {
-          showAuthError(err.message || 'Google Sign-In failed.');
+        console.error('Google Sign-In Error:', err);
+        const code = err?.code || '';
+        const msg = err?.message || '';
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+          showAuthError('Popup blocked by browser: Tap the Brave Lion / browser address bar icon and allow Pop-ups for ray-ed101.github.io, then tap "Continue with Google" again.');
+        } else if (code === 'auth/unauthorized-domain') {
+          showAuthError('Domain not authorized: In Firebase Console → Authentication → Settings → Authorized domains, add "ray-ed101.github.io".');
+        } else if (code === 'auth/operation-not-allowed') {
+          showAuthError('Google provider disabled: In Firebase Console → Authentication → Sign-in method, enable "Google" and click Save.');
+        } else if (code === 'auth/requests-from-referer-' || msg.includes('referer')) {
+          showAuthError('API Key Referrer Blocked: In Google Cloud Console → Credentials → Browser key, set Application restrictions to "None" (or add https://ray-ed101.github.io/*) and wait 2 minutes.');
+        } else if (code !== 'auth/popup-closed-by-user') {
+          showAuthError(`Google Sign-In error (${code || 'unknown'}): ${msg}`);
         }
       } finally {
         btn.disabled = false;
