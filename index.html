@@ -188,12 +188,22 @@
 
       <div class="my-4 flex items-center gap-3">
         <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
-        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Or Quick Access</span>
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Or Continue With</span>
         <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
       </div>
 
-      <!-- Instant Guest/User Switch -->
-      <div>
+      <!-- Firebase Google Sign-In & Instant Guest Access -->
+      <div class="space-y-2.5">
+        <button type="button" onclick="handleGoogleSignIn()" id="google-signin-btn" class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-sm transition flex items-center justify-center gap-2.5">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.615 24 12.255 24z"/>
+            <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.64 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span>Continue with Google (Cloud Sync)</span>
+        </button>
+
         <button type="button" onclick="handleGuestQuickLogin()" class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition">
           Quick Start as Guest / Local User (৳0 Fresh)
         </button>
@@ -825,6 +835,10 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
       getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
       signInAnonymously,
       signInWithCustomToken,
       signOut,
@@ -837,22 +851,33 @@
       setDoc
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'takaflow-bdt-tracker';
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCf_UVGjqjSBomf9grrmawSslbwaWiyw-8",
+      authDomain: "takaflow-bd.firebaseapp.com",
+      projectId: "takaflow-bd",
+      storageBucket: "takaflow-bd.firebasestorage.app",
+      messagingSenderId: "950854580596",
+      appId: "1:950854580596:web:2537aca44c646898fdd421",
+      measurementId: "G-V7S9E16ZB7"
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'takaflow-bd';
     let firebaseApp = null;
     let auth = null;
     let db = null;
+    let googleProvider = null;
     let firebaseEnabled = false;
 
     try {
-      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-        const parsedConfig = typeof __firebase_config === 'string'
-          ? JSON.parse(__firebase_config)
-          : __firebase_config;
-        firebaseApp = initializeApp(parsedConfig);
-        auth = getAuth(firebaseApp);
-        db = getFirestore(firebaseApp);
-        firebaseEnabled = true;
-      }
+      const parsedConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+        ? (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config)
+        : DEFAULT_FIREBASE_CONFIG;
+      firebaseApp = initializeApp(parsedConfig);
+      auth = getAuth(firebaseApp);
+      db = getFirestore(firebaseApp);
+      googleProvider = new GoogleAuthProvider();
+      googleProvider.setCustomParameters({ prompt: 'select_account' });
+      firebaseEnabled = true;
     } catch (e) {
       console.warn('Firebase init skipped, running in local isolated mode:', e);
     }
@@ -1263,7 +1288,23 @@
       }
 
       const usersDb = JSON.parse(localStorage.getItem(USERS_DB_KEY) || '{}');
-      const existingUser = usersDb[email];
+      let existingUser = usersDb[email];
+
+      // Also check Firestore cloud directory so email+password accounts sync across devices
+      if (!existingUser && firebaseEnabled && db) {
+        await ensureCloudSession();
+        try {
+          const emailKey = email.replace(/[^a-zA-Z0-9]/g, '_');
+          const cloudUserSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailKey));
+          if (cloudUserSnap.exists()) {
+            existingUser = cloudUserSnap.data();
+            usersDb[email] = existingUser;
+            localStorage.setItem(USERS_DB_KEY, JSON.stringify(usersDb));
+          }
+        } catch (err) {
+          console.warn('Cloud user lookup skipped:', err);
+        }
+      }
 
       // 1. Standard Password Login (No OTP required)
       if (authMode === 'login') {
@@ -1361,28 +1402,76 @@
       const existing = usersDb[email];
       const emailUid = (existing && existing.uid) || ('user_' + btoa(unescape(encodeURIComponent(email))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20));
 
-      usersDb[email] = {
+      const accountRecord = {
         uid: emailUid,
         email,
         name: name || (existing && existing.name) || email.split('@')[0],
         password: finalPassword
       };
+      usersDb[email] = accountRecord;
       localStorage.setItem(USERS_DB_KEY, JSON.stringify(usersDb));
 
+      // Mirror account credentials to Firestore so password login works across all devices
+      if (firebaseEnabled && db && auth && auth.currentUser) {
+        try {
+          const emailKey = email.replace(/[^a-zA-Z0-9]/g, '_');
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailKey), accountRecord);
+        } catch (err) {
+          console.warn('Cloud account sync notice:', err);
+        }
+      }
+
       if (purpose === 'forgot') {
-        showToast('Password updated successfully!');
-      } else {
-        showToast('Email verified! Account created.');
+        showToast('Password updated! Signing you in...');
       }
 
       await completeUserLogin({
-        uid: emailUid,
-        name: usersDb[email].name,
-        email,
+        uid: accountRecord.uid,
+        name: accountRecord.name,
+        email: accountRecord.email,
         photoURL: '',
         provider: 'password'
       });
     });
+
+    window.handleGoogleSignIn = async function () {
+      document.getElementById('auth-error-box').classList.add('hidden');
+      if (!firebaseEnabled || !auth || !googleProvider) {
+        showAuthError('Firebase Google Sign-In is not initialized.');
+        return;
+      }
+      const btn = document.getElementById('google-signin-btn');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>Connecting to Google...</span>';
+
+      try {
+        const result = await signInWithPopup(auth, googleProvider);
+        const u = result.user;
+        await completeUserLogin({
+          uid: u.uid,
+          name: u.displayName || (u.email ? u.email.split('@')[0] : 'Google User'),
+          email: u.email || '',
+          photoURL: u.photoURL || '',
+          provider: 'google'
+        });
+      } catch (err) {
+        if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        }
+        if (err && err.code === 'auth/unauthorized-domain') {
+          showAuthError('Domain not authorized yet: Add "ray-ed101.github.io" in Firebase Console → Authentication → Settings → Authorized domains.');
+        } else if (err && err.code === 'auth/operation-not-allowed') {
+          showAuthError('Enable Google Sign-In in Firebase Console → Authentication → Sign-in method → Google.');
+        } else if (err && err.code !== 'auth/popup-closed-by-user') {
+          showAuthError(err.message || 'Google Sign-In failed.');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    };
 
     window.handleGuestQuickLogin = async function () {
       const guestUid = 'guest_local_workspace';
@@ -2482,8 +2571,15 @@
       // Update Header Profile Badge
       const initial = (userObj.name || userObj.email || 'U').charAt(0).toUpperCase();
       document.getElementById('user-avatar-initial').textContent = initial;
-      document.getElementById('user-avatar-initial').classList.remove('hidden');
-      document.getElementById('user-avatar-img').classList.add('hidden');
+      const avatarImg = document.getElementById('user-avatar-img');
+      if (userObj.photoURL) {
+        avatarImg.src = userObj.photoURL;
+        avatarImg.classList.remove('hidden');
+        document.getElementById('user-avatar-initial').classList.add('hidden');
+      } else {
+        avatarImg.classList.add('hidden');
+        document.getElementById('user-avatar-initial').classList.remove('hidden');
+      }
       document.getElementById('user-display-name').textContent = userObj.name || 'User';
       document.getElementById('menu-user-name').textContent = userObj.name || 'Verified User';
       document.getElementById('menu-user-email').textContent = userObj.email || '';
@@ -2510,6 +2606,22 @@
       }
 
       if (firebaseEnabled && auth) {
+        try {
+          const redirectRes = await getRedirectResult(auth);
+          if (redirectRes && redirectRes.user) {
+            const u = redirectRes.user;
+            await completeUserLogin({
+              uid: u.uid,
+              name: u.displayName || (u.email ? u.email.split('@')[0] : 'Google User'),
+              email: u.email || '',
+              photoURL: u.photoURL || '',
+              provider: 'google'
+            });
+            return;
+          }
+        } catch (err) {
+          console.warn('Redirect sign-in check:', err);
+        }
         onAuthStateChanged(auth, () => {});
       }
 
