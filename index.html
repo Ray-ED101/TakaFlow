@@ -606,27 +606,6 @@
         <button type="button" onclick="handleGuestQuickLogin()" class="liquid-pill w-full py-2.5 px-4 rounded-2xl text-xs font-semibold bg-white/35 dark:bg-slate-800/45 hover:bg-white/60 dark:hover:bg-slate-800/70 text-slate-800 dark:text-slate-200 border border-white/45 dark:border-white/10 transition">
           Quick Start as Guest / Local User (Device Only)
         </button>
-
-        <div class="pt-1 text-center">
-          <button type="button" onclick="toggleFirebaseConfigBox()" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-            ⚙ Configure Firebase API Key for Google & Cloud Sync
-          </button>
-        </div>
-
-        <div id="firebase-config-box" class="hidden liquid-glass-nested p-3.5 rounded-2xl space-y-2.5 text-left">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Firebase Web Config</span>
-            <span id="fb-config-status-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-200">Not Configured</span>
-          </div>
-          <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-            Paste your <code class="font-mono text-blue-600 dark:text-blue-400">firebaseConfig</code> object from Firebase Console → Project Settings → Your Apps so Google Sign-In works across devices:
-          </p>
-          <textarea id="firebase-config-input" rows="4" placeholder='{"apiKey": "AIzaSy...", "authDomain": "your-app.firebaseapp.com", "projectId": "your-app", "appId": "1:123:web:abc"}' class="liquid-input w-full p-2.5 rounded-xl text-[11px] font-mono outline-none"></textarea>
-          <div class="flex justify-end gap-2">
-            <button type="button" onclick="toggleFirebaseConfigBox()" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 dark:text-slate-300">Close</button>
-            <button type="button" onclick="saveCustomFirebaseConfig()" class="liquid-pill px-3.5 py-1.5 rounded-xl text-[11px] font-bold bg-blue-600 text-white">Save & Connect</button>
-          </div>
-        </div>
       </div>
 
       <!-- Saved Profiles on Device (Quick Switch) -->
@@ -1398,6 +1377,16 @@
     }
 
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'takaflow-bd';
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCf_UVGjqjSBomf9grrmawSslbwaWiyw-8",
+      authDomain: "takaflow-bd.firebaseapp.com",
+      projectId: "takaflow-bd",
+      storageBucket: "takaflow-bd.firebasestorage.app",
+      messagingSenderId: "950854580596",
+      appId: "1:950854580596:web:2537ace44c646890fdd421",
+      measurementId: "G-V7S9ET6ZB7"
+    };
+
     let firebaseEnabled = false;
     let firebaseConfigValid = false;
     let auth = null;
@@ -1413,26 +1402,17 @@
           }
         } catch {}
       }
-      try {
-        const stored = localStorage.getItem('takaflow_custom_firebase_config');
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          if (parsed && parsed.apiKey && !String(parsed.apiKey).includes('DemoKey')) {
-            return parsed;
-          }
-        }
-      } catch {}
-      return null;
+      return DEFAULT_FIREBASE_CONFIG;
     }
 
     function initFirebaseClient(cfg) {
-      if (!cfg || !cfg.apiKey || String(cfg.apiKey).includes('DemoKey')) {
+      if (!cfg || !cfg.apiKey) {
         firebaseEnabled = false;
         firebaseConfigValid = false;
         return false;
       }
       try {
-        const fbApp = initializeApp(cfg, 'takaflow_' + Date.now());
+        const fbApp = initializeApp(cfg);
         auth = getAuth(fbApp);
         db = getFirestore(fbApp);
         googleProvider = new GoogleAuthProvider();
@@ -1449,155 +1429,98 @@
 
     initFirebaseClient(resolveFirebaseConfig());
 
-    window.toggleFirebaseConfigBox = function () {
-      const box = document.getElementById('firebase-config-box');
-      if (!box) return;
-      box.classList.toggle('hidden');
-      const badge = document.getElementById('fb-config-status-badge');
-      const input = document.getElementById('firebase-config-input');
-      const currentCfg = resolveFirebaseConfig();
-      if (badge) {
-        badge.textContent = firebaseConfigValid ? 'Connected' : 'API Key Needed';
-        badge.className = firebaseConfigValid
-          ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
-          : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-200';
-      }
-      if (input && currentCfg && !input.value) {
-        input.value = JSON.stringify(currentCfg, null, 2);
-      }
-    };
-
-    window.saveCustomFirebaseConfig = function () {
-      const raw = (document.getElementById('firebase-config-input').value || '').trim();
-      if (!raw) {
-        showAuthError('Please paste your Firebase config JSON or JS object.');
-        return;
-      }
-      try {
-        // Support both strict JSON and pasted JS object literal from Firebase Console
-        let cleaned = raw
-          .replace(/^[^{]*\{/, '{')
-          .replace(/\}[^}]*$/, '}')
-          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
-          .replace(/'/g, '"')
-          .replace(/,\s*}/g, '}');
-        const parsed = JSON.parse(cleaned);
-        if (!parsed.apiKey || !parsed.authDomain || !parsed.projectId) {
-          throw new Error('Config must include apiKey, authDomain, and projectId.');
-        }
-        localStorage.setItem('takaflow_custom_firebase_config', JSON.stringify(parsed));
-        if (initFirebaseClient(parsed)) {
-          showAuthError('');
-          document.getElementById('firebase-config-box').classList.add('hidden');
-          showToast('Firebase connected! You can now sign in with Google.');
-        } else {
-          showAuthError('Could not initialize Firebase with that config.');
-        }
-      } catch (err) {
-        showAuthError('Invalid Firebase config format. Paste the { apiKey: "...", authDomain: "...", projectId: "..." } block from Firebase Console.');
-      }
-    };
-
     // =========================================================================
     // APPLE LIQUID GLASS TINT CONTROLLER & DYNAMIC TIME-OF-DAY SKY
     // =========================================================================
-    window.updateLiquidGlassTint = function (val) {
-      const num = Math.max(6, Math.min(100, Number(val) || 18));
-      const tint = (num / 100).toFixed(2);
-      const blur = Math.round(4 + (num / 100) * 18);
-      document.documentElement.style.setProperty('--lg-tint', tint);
-      document.documentElement.style.setProperty('--lg-blur', `${blur}px`);
-      localStorage.setItem('takaflow_glass_tint', String(num));
+    let budgetBarChart = null;
+    let expenseDonutChart = null;
+    let backlogTrendChart = null;
+
+    window.updateLiquidGlassTint = function (sliderValue) {
+      const val = Math.max(6, Math.min(100, Number(sliderValue) || 18));
+      localStorage.setItem('takaflow_glass_tint', String(val));
+      const root = document.documentElement;
+      const isDark = root.classList.contains('dark');
+      const alpha = (val / 100).toFixed(3);
+      const elevatedAlpha = Math.min(1, (val / 100) + (isDark ? 0.34 : 0.22)).toFixed(3);
+      const nestedAlpha = Math.min(1, (val / 100) * 0.9).toFixed(3);
+      const blurPx = Math.round(4 + (val / 100) * 18);
+
+      root.style.setProperty('--lg-tint', alpha);
+      root.style.setProperty('--lg-blur', `${blurPx}px`);
+      if (isDark) {
+        root.style.setProperty('--lg-surface', `rgba(15, 23, 42, ${alpha})`);
+        root.style.setProperty('--lg-surface-elevated', `rgba(15, 23, 42, ${elevatedAlpha})`);
+        root.style.setProperty('--lg-surface-nested', `rgba(15, 23, 42, ${nestedAlpha})`);
+      } else {
+        root.style.setProperty('--lg-surface', `rgba(255, 255, 255, ${alpha})`);
+        root.style.setProperty('--lg-surface-elevated', `rgba(255, 255, 255, ${elevatedAlpha})`);
+        root.style.setProperty('--lg-surface-nested', `rgba(255, 255, 255, ${nestedAlpha})`);
+      }
     };
 
-    // Single-card cursor specular sheen tracker (clears previous card immediately)
-    let activeHoveredGlass = null;
-    document.addEventListener('pointermove', (e) => {
-      const card = e.target.closest('.liquid-glass');
-      if (activeHoveredGlass && activeHoveredGlass !== card) {
-        activeHoveredGlass.style.setProperty('--gl-opacity', '0');
-        activeHoveredGlass = null;
-      }
-      if (card) {
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty('--gx', `${(e.clientX - rect.left).toFixed(1)}px`);
-        card.style.setProperty('--gy', `${(e.clientY - rect.top).toFixed(1)}px`);
-        card.style.setProperty('--gl-opacity', '1');
-        activeHoveredGlass = card;
-      }
-    }, { passive: true });
-
-    document.addEventListener('pointerleave', () => {
-      if (activeHoveredGlass) {
-        activeHoveredGlass.style.setProperty('--gl-opacity', '0');
-        activeHoveredGlass = null;
-      }
-    });
-
-    const TOD_ORB_PALETTES = {
+    const TOD_THEMES = {
       dawn: {
         label: 'Dawn',
-        skyLight: 'linear-gradient(145deg, #fde68a 0%, #fbcfe8 48%, #dbeafe 100%)',
-        skyDark: 'linear-gradient(145deg, #27172a 0%, #1e1b38 52%, #0f172a 100%)',
-        light: ['rgba(251, 191, 36, 0.55)', 'rgba(244, 114, 182, 0.45)', 'rgba(147, 197, 253, 0.55)'],
-        dark: ['rgba(245, 158, 11, 0.30)', 'rgba(236, 72, 153, 0.25)', 'rgba(99, 102, 241, 0.28)']
+        darkSky: 'linear-gradient(145deg, #1b1332 0%, #3b1d4a 52%, #1e293b 100%)',
+        lightSky: 'linear-gradient(145deg, #fde68a 0%, #fbcfe8 50%, #dbeafe 100%)',
+        darkOrbs: ['rgba(251, 146, 60, 0.34)', 'rgba(244, 114, 182, 0.30)', 'rgba(96, 165, 250, 0.24)'],
+        lightOrbs: ['rgba(253, 186, 116, 0.72)', 'rgba(249, 168, 212, 0.68)', 'rgba(147, 197, 253, 0.60)']
       },
       day: {
         label: 'Day',
-        skyLight: 'linear-gradient(145deg, #bae6fd 0%, #e0f2fe 50%, #dcfce7 100%)',
-        skyDark: 'linear-gradient(145deg, #0c243c 0%, #0f2942 52%, #0b192c 100%)',
-        light: ['rgba(56, 189, 248, 0.52)', 'rgba(147, 197, 253, 0.55)', 'rgba(52, 211, 153, 0.35)'],
-        dark: ['rgba(14, 165, 233, 0.32)', 'rgba(59, 130, 246, 0.28)', 'rgba(16, 185, 129, 0.22)']
+        darkSky: 'linear-gradient(145deg, #0b192c 0%, #102a4c 55%, #0f172a 100%)',
+        lightSky: 'linear-gradient(145deg, #dbeafe 0%, #eff6ff 55%, #e0f2fe 100%)',
+        darkOrbs: ['rgba(56, 189, 248, 0.34)', 'rgba(59, 130, 246, 0.28)', 'rgba(52, 211, 153, 0.22)'],
+        lightOrbs: ['rgba(125, 211, 252, 0.68)', 'rgba(147, 197, 253, 0.65)', 'rgba(110, 231, 183, 0.48)']
       },
       sunset: {
         label: 'Dusk',
-        skyLight: 'linear-gradient(145deg, #fed7aa 0%, #fecdd3 48%, #e9d5ff 100%)',
-        skyDark: 'linear-gradient(145deg, #2d1424 0%, #1f1635 52%, #0f172a 100%)',
-        light: ['rgba(249, 115, 22, 0.52)', 'rgba(244, 63, 94, 0.42)', 'rgba(168, 85, 247, 0.42)'],
-        dark: ['rgba(234, 88, 12, 0.32)', 'rgba(225, 29, 72, 0.26)', 'rgba(139, 92, 246, 0.28)']
+        darkSky: 'linear-gradient(145deg, #231129 0%, #3f1838 52%, #171936 100%)',
+        lightSky: 'linear-gradient(145deg, #fed7aa 0%, #fecdd3 52%, #ddd6fe 100%)',
+        darkOrbs: ['rgba(249, 115, 22, 0.36)', 'rgba(225, 29, 72, 0.30)', 'rgba(139, 92, 246, 0.28)'],
+        lightOrbs: ['rgba(251, 146, 60, 0.68)', 'rgba(251, 113, 133, 0.62)', 'rgba(196, 181, 253, 0.62)']
       },
       night: {
         label: 'Night',
-        skyLight: 'linear-gradient(145deg, #dbeafe 0%, #e2e8f0 55%, #cbd5e1 100%)',
-        skyDark: 'linear-gradient(145deg, #070b14 0%, #0f172a 55%, #0b132b 100%)',
-        light: ['rgba(147, 197, 253, 0.65)', 'rgba(199, 210, 254, 0.65)', 'rgba(167, 243, 208, 0.35)'],
-        dark: ['rgba(59, 130, 246, 0.34)', 'rgba(129, 140, 248, 0.28)', 'rgba(45, 212, 191, 0.18)']
+        darkSky: 'linear-gradient(145deg, #090d16 0%, #0f172a 55%, #0b132b 100%)',
+        lightSky: 'linear-gradient(145deg, #e0ecff 0%, #f1f5f9 55%, #e2e8f0 100%)',
+        darkOrbs: ['rgba(59, 130, 246, 0.34)', 'rgba(129, 140, 248, 0.28)', 'rgba(45, 212, 191, 0.18)'],
+        lightOrbs: ['rgba(147, 197, 253, 0.65)', 'rgba(199, 210, 254, 0.65)', 'rgba(167, 243, 208, 0.35)']
       }
     };
 
-    function detectTimeOfDayPeriod(dateObj = new Date()) {
-      const hour = dateObj.getHours();
-      if (hour >= 5 && hour < 8) return 'dawn';
-      if (hour >= 8 && hour < 17) return 'day';
-      if (hour >= 17 && hour < 20) return 'sunset';
+    function detectCurrentTimeOfDay() {
+      const hr = new Date().getHours();
+      if (hr >= 5 && hr < 8) return 'dawn';
+      if (hr >= 8 && hr < 17) return 'day';
+      if (hr >= 17 && hr < 20) return 'sunset';
       return 'night';
     }
 
     function applyTimeOfDayBackground() {
-      const canvas = document.getElementById('liquid-canvas');
-      if (!canvas) return;
-      const savedMode = localStorage.getItem('takaflow_tod_mode') || 'auto';
-      const activePeriod = savedMode === 'auto' ? detectTimeOfDayPeriod() : savedMode;
+      const mode = localStorage.getItem('takaflow_tod_mode') || 'auto';
+      const activeTod = mode === 'auto' ? detectCurrentTimeOfDay() : mode;
+      const palette = TOD_THEMES[activeTod] || TOD_THEMES.night;
       const isDark = document.documentElement.classList.contains('dark');
-      const palette = TOD_ORB_PALETTES[activePeriod] || TOD_ORB_PALETTES.night;
-      const orbs = isDark ? palette.dark : palette.light;
-      const sky = isDark ? palette.skyDark : palette.skyLight;
+      const root = document.documentElement;
+      const canvas = document.getElementById('liquid-canvas');
 
-      canvas.setAttribute('data-tod', activePeriod);
-      canvas.style.background = sky;
-      document.documentElement.style.setProperty('--tod-sky', sky);
-      document.documentElement.style.setProperty('--tod-orb-1', orbs[0]);
-      document.documentElement.style.setProperty('--tod-orb-2', orbs[1]);
-      document.documentElement.style.setProperty('--tod-orb-3', orbs[2]);
+      if (canvas) canvas.setAttribute('data-tod', activeTod);
+      root.style.setProperty('--tod-sky', isDark ? palette.darkSky : palette.lightSky);
+      const orbs = isDark ? palette.darkOrbs : palette.lightOrbs;
+      root.style.setProperty('--tod-orb-1', orbs[0]);
+      root.style.setProperty('--tod-orb-2', orbs[1]);
+      root.style.setProperty('--tod-orb-3', orbs[2]);
 
       const badge = document.getElementById('tod-active-badge');
       if (badge) {
-        badge.textContent = savedMode === 'auto' ? `Auto (${palette.label})` : palette.label;
+        badge.textContent = mode === 'auto' ? `Auto (${palette.label})` : palette.label;
       }
 
       document.querySelectorAll('[data-tod-btn]').forEach(btn => {
-        const key = btn.getAttribute('data-tod-btn');
-        btn.className = key === savedMode
+        const isBtnActive = btn.getAttribute('data-tod-btn') === mode;
+        btn.className = isBtnActive
           ? 'py-1 rounded-lg text-[10px] font-bold bg-blue-600 text-white transition'
           : 'py-1 rounded-lg text-[10px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-white/40 dark:hover:bg-white/10 transition';
       });
@@ -1608,101 +1531,41 @@
       applyTimeOfDayBackground();
     };
 
-    let budgetBarChart = null;
-    let expenseDonutChart = null;
-    let backlogTrendChart = null;
-
-    // =========================================================================
-    // CLOUD SYNC STATUS INDICATOR & TOAST HELPERS
-    // =========================================================================
-    function setCloudSyncStatus(status, customLabel = '') {
-      const btn = document.getElementById('cloud-sync-btn');
-      const dot = document.getElementById('cloud-sync-dot');
-      const label = document.getElementById('cloud-sync-label');
-      const icon = document.getElementById('cloud-sync-icon');
-      if (!btn || !dot || !label) return;
-
-      if (status === 'syncing') {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0';
-        label.textContent = customLabel || 'Syncing...';
-        if (icon) icon.classList.add('animate-spin');
-      } else if (status === 'synced') {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
-        label.textContent = customLabel || 'Synced';
-        btn.className = 'liquid-pill px-3 py-2 rounded-2xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-200 border border-emerald-400/40 transition flex items-center gap-1.5';
-        if (icon) icon.classList.remove('animate-spin');
-      } else if (status === 'local') {
-        dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
-        label.textContent = customLabel || 'Local Only';
-        btn.className = 'liquid-pill px-3 py-2 rounded-2xl text-xs font-semibold bg-white/40 dark:bg-slate-800/45 text-slate-700 dark:text-slate-300 border border-white/45 dark:border-white/10 transition flex items-center gap-1.5';
-        if (icon) icon.classList.remove('animate-spin');
-      } else if (status === 'error') {
-        dot.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
-        label.textContent = customLabel || 'Sync Error';
-        btn.className = 'liquid-pill px-3 py-2 rounded-2xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-800 dark:text-rose-200 border border-rose-400/40 transition flex items-center gap-1.5';
-        if (icon) icon.classList.remove('animate-spin');
+    // Single-card pointer specular highlight (only active on the card currently under cursor)
+    let activeGlassCard = null;
+    document.addEventListener('pointermove', (e) => {
+      const card = e.target && e.target.closest ? e.target.closest('.liquid-glass') : null;
+      if (activeGlassCard && activeGlassCard !== card) {
+        activeGlassCard.style.setProperty('--gl-opacity', '0');
+        activeGlassCard = null;
       }
-    }
+      if (card) {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--gx', `${(e.clientX - rect.left).toFixed(1)}px`);
+        card.style.setProperty('--gy', `${(e.clientY - rect.top).toFixed(1)}px`);
+        card.style.setProperty('--gl-opacity', '1');
+        activeGlassCard = card;
+      }
+    }, { passive: true });
 
+    document.addEventListener('pointerleave', () => {
+      if (activeGlassCard) {
+        activeGlassCard.style.setProperty('--gl-opacity', '0');
+        activeGlassCard = null;
+      }
+    });
+
+    // =========================================================================
+    // FORMATTING, MONTH KEYS & NOTIFICATION UTILITIES
+    // =========================================================================
     function formatBDT(amount) {
-      const num = Number(amount) || 0;
+      const num = Math.round(Number(amount) || 0);
       const sign = num < 0 ? '-' : '';
-      return sign + '৳' + Math.abs(Math.round(num)).toLocaleString('en-IN');
+      return `${sign}৳${Math.abs(num).toLocaleString('en-IN')}`;
     }
 
     function getMonthKey(year = appState.selectedYear, monthIdx = appState.selectedMonthIndex) {
       return `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
-    }
-
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const toast = document.createElement('div');
-      const colors = type === 'error'
-        ? 'bg-rose-600/90 text-white border-rose-400/50'
-        : type === 'info'
-          ? 'bg-slate-900/85 text-white border-white/25'
-          : 'bg-emerald-600/90 text-white border-emerald-400/50';
-      toast.className = `liquid-pill pointer-events-auto px-4 py-2.5 rounded-2xl text-xs font-bold border ${colors} transition-all duration-200`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 220);
-      }, 3200);
-    }
-
-    function showConfirmDialog(title, message, onConfirm) {
-      const modal = document.getElementById('confirm-modal');
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      const cancelBtn = document.getElementById('confirm-cancel-btn');
-      const okBtn = document.getElementById('confirm-ok-btn');
-
-      const cleanup = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        cancelBtn.onclick = null;
-        okBtn.onclick = null;
-      };
-
-      cancelBtn.onclick = cleanup;
-      okBtn.onclick = () => {
-        cleanup();
-        onConfirm();
-      };
-    }
-
-    async function hashPasswordSHA256(email, password) {
-      const normalized = `${email.trim().toLowerCase()}::takaflow_salt_v1::${password}`;
-      const encoder = new TextEncoder();
-      const data = encoder.encode(normalized);
-      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
     function getDefaultLimitsForMonth() {
@@ -1718,116 +1581,103 @@
       return appState.monthlyLimits[monthKey];
     }
 
+    function showToast(message, variant = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colorCls = variant === 'error'
+        ? 'bg-rose-600/95 text-white border-rose-400/50'
+        : variant === 'info'
+          ? 'bg-blue-600/95 text-white border-blue-400/50'
+          : 'bg-emerald-600/95 text-white border-emerald-400/50';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl text-xs font-bold shadow-xl backdrop-blur-md border ${colorCls} transition-all duration-300`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 280);
+      }, 2800);
+    }
+
+    function showConfirmDialog(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = async () => {
+        cleanup();
+        if (onConfirm) await onConfirm();
+      };
+    }
+
     // =========================================================================
-    // FIREBASE AUTH SESSION HELPER (ENSURES AUTHENTICATED FIRESTORE ACCESS)
+    // STORAGE & REALTIME FIRESTORE CLOUD SYNC
     // =========================================================================
-    async function ensureFirebaseAuthSession() {
-      if (!firebaseEnabled || !auth) return false;
-      if (typeof auth.authStateReady === 'function') {
+    function getLocalStorageKey(uid) {
+      return `takaflow_budget_data_${uid || 'guest_local_user'}`;
+    }
+
+    function updateSyncStatusUI(state, labelText) {
+      const dot = document.getElementById('cloud-sync-dot');
+      const label = document.getElementById('cloud-sync-label');
+      if (label && labelText) label.textContent = labelText;
+      if (dot) {
+        dot.className = state === 'syncing'
+          ? 'w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0'
+          : state === 'local'
+            ? 'w-2 h-2 rounded-full bg-blue-400 shrink-0'
+            : 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+      }
+    }
+
+    async function loadUserBudgetData(userObj, preferCloud = true) {
+      const localKey = getLocalStorageKey(userObj.uid);
+      let loaded = null;
+
+      try {
+        const rawLocal = localStorage.getItem(localKey);
+        if (rawLocal) loaded = JSON.parse(rawLocal);
+      } catch {}
+
+      if (preferCloud && firebaseEnabled && db && userObj.uid !== 'guest_local_user') {
         try {
-          await auth.authStateReady();
-        } catch {}
-      }
-      if (auth.currentUser) return true;
-      try {
-        await signInAnonymously(auth);
-        return true;
-      } catch (err) {
-        console.warn('Anonymous Firebase auth unavailable:', err);
-        return false;
-      }
-    }
-
-    function getCloudBudgetDocRef(userObj) {
-      if (userObj.authProvider === 'google' && auth && auth.currentUser && !auth.currentUser.isAnonymous) {
-        return doc(db, 'artifacts', appId, 'users', auth.currentUser.uid, 'budgetData', 'main');
-      }
-      if (userObj.authProvider === 'google' && userObj.uid) {
-        return doc(db, 'artifacts', appId, 'users', userObj.uid, 'budgetData', 'main');
-      }
-      const key = userObj.email ? emailToDocKey(userObj.email) : userObj.uid;
-      return doc(db, 'artifacts', appId, 'public', 'data', 'emailWorkspaces', key);
-    }
-
-    function getLocalUsersMap() {
-      try {
-        return JSON.parse(localStorage.getItem('takaflow_users_db') || '{}');
-      } catch {
-        return {};
-      }
-    }
-
-    function saveLocalUsersMap(map) {
-      localStorage.setItem('takaflow_users_db', JSON.stringify(map));
-    }
-
-    function emailToDocKey(email) {
-      return email.trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
-    }
-
-    async function fetchUserAccountRecord(email) {
-      const cleanEmail = email.trim().toLowerCase();
-      const localMap = getLocalUsersMap();
-
-      if (firebaseEnabled && db) {
-        const authed = await ensureFirebaseAuthSession();
-        if (authed) {
-          try {
-            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailToDocKey(cleanEmail));
-            const snap = await getDoc(ref);
-            if (snap.exists()) {
-              const record = snap.data();
-              localMap[cleanEmail] = record;
-              saveLocalUsersMap(localMap);
-              return record;
-            }
-          } catch (err) {
-            console.warn('Cloud account lookup error:', err);
+          updateSyncStatusUI('syncing', 'Syncing...');
+          const docRef = doc(db, 'artifacts', appId, 'users', userObj.uid, 'budgetData', 'main');
+          const snap = await getDoc(docRef);
+          if (snap.exists()) {
+            loaded = snap.data();
+            localStorage.setItem(localKey, JSON.stringify(loaded));
           }
+          updateSyncStatusUI('synced', 'Synced');
+        } catch (err) {
+          console.warn('Cloud fetch fallback to local:', err);
+          updateSyncStatusUI('local', 'Local');
         }
-      }
-      return localMap[cleanEmail] || null;
-    }
-
-    async function saveUserAccountRecord(record) {
-      const cleanEmail = record.email.trim().toLowerCase();
-      const localMap = getLocalUsersMap();
-      localMap[cleanEmail] = record;
-      saveLocalUsersMap(localMap);
-
-      if (firebaseEnabled && db) {
-        const authed = await ensureFirebaseAuthSession();
-        if (authed) {
-          try {
-            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailToDocKey(cleanEmail));
-            await setDoc(ref, record, { merge: true });
-          } catch (err) {
-            console.warn('Cloud account save error:', err);
-            showToast('Cloud account sync blocked by Firestore Rules.', 'error');
-          }
-        }
-      }
-    }
-
-    function applyBudgetPayload(loaded) {
-      if (loaded) {
-        appState.transactions = Array.isArray(loaded.transactions)
-          ? loaded.transactions.map(t => ({
-              ...t,
-              category: normalizeCategoryId(t.category, t.type || 'expense')
-            }))
-          : [];
-        appState.monthlyLimits = loaded.monthlyLimits && typeof loaded.monthlyLimits === 'object' ? loaded.monthlyLimits : {};
-        appState.savingsGoals = Array.isArray(loaded.savingsGoals) ? loaded.savingsGoals : [];
       } else {
-        appState.transactions = [];
-        appState.monthlyLimits = {};
-        appState.savingsGoals = [];
+        updateSyncStatusUI(userObj.uid === 'guest_local_user' ? 'local' : 'synced', userObj.uid === 'guest_local_user' ? 'Local' : 'Synced');
       }
+
+      appState.transactions = Array.isArray(loaded?.transactions) ? loaded.transactions : [];
+      appState.monthlyLimits = (loaded?.monthlyLimits && typeof loaded.monthlyLimits === 'object') ? loaded.monthlyLimits : {};
+      appState.savingsGoals = Array.isArray(loaded?.savingsGoals) ? loaded.savingsGoals : [];
     }
 
     async function saveUserBudgetData() {
-      if (!currentUser || isApplyingRemoteSnapshot) return;
+      if (!currentUser) return;
       const payload = {
         transactions: appState.transactions,
         monthlyLimits: appState.monthlyLimits,
@@ -1835,72 +1685,18 @@
         updatedAt: new Date().toISOString()
       };
 
-      localStorage.setItem(`takaflow_budget_${currentUser.uid}`, JSON.stringify(payload));
+      localStorage.setItem(getLocalStorageKey(currentUser.uid), JSON.stringify(payload));
 
-      if (currentUser.uid === 'guest_local_user' || !firebaseEnabled || !db) {
-        setCloudSyncStatus('local');
-        return;
-      }
-
-      setCloudSyncStatus('syncing');
-      const authed = await ensureFirebaseAuthSession();
-      if (!authed) {
-        setCloudSyncStatus('error', 'Auth Needed');
-        showToast('Enable Anonymous Auth in Firebase for Email/Password sync, or use Continue with Google.', 'error');
-        return;
-      }
-
-      try {
-        const docRef = getCloudBudgetDocRef(currentUser);
-        await setDoc(docRef, payload, { merge: true });
-        setCloudSyncStatus('synced');
-      } catch (err) {
-        console.error('Firestore save error:', err);
-        setCloudSyncStatus('error', 'Rule Blocked');
-        showToast(`Cloud save failed (${err.code || 'permission-denied'}). Check Firestore Rules.`, 'error');
-      }
-    }
-
-    async function loadUserBudgetData(userObj, preferCloud = true) {
-      const localStorageKey = `takaflow_budget_${userObj.uid}`;
-      let loaded = null;
-
-      try {
-        const rawLocal = localStorage.getItem(localStorageKey);
-        if (rawLocal) loaded = JSON.parse(rawLocal);
-      } catch {}
-
-      if (userObj.uid === 'guest_local_user' || !firebaseEnabled || !db) {
-        applyBudgetPayload(loaded);
-        setCloudSyncStatus('local');
-        return;
-      }
-
-      setCloudSyncStatus('syncing');
-      const authed = await ensureFirebaseAuthSession();
-      if (!authed) {
-        applyBudgetPayload(loaded);
-        setCloudSyncStatus('error', 'Auth Needed');
-        showToast('Enable Anonymous Auth in Firebase Console for Email sync, or Sign in with Google.', 'error');
-        return;
-      }
-
-      try {
-        const docRef = getCloudBudgetDocRef(userObj);
-        const snap = await getDoc(docRef);
-        if (snap.exists()) {
-          loaded = snap.data();
-          localStorage.setItem(localStorageKey, JSON.stringify(loaded));
-        } else if (loaded && ((loaded.transactions && loaded.transactions.length > 0) || (loaded.savingsGoals && loaded.savingsGoals.length > 0))) {
-          await setDoc(docRef, loaded, { merge: true });
+      if (firebaseEnabled && db && currentUser.uid !== 'guest_local_user' && !isApplyingRemoteSnapshot) {
+        try {
+          updateSyncStatusUI('syncing', 'Saving...');
+          const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'budgetData', 'main');
+          await setDoc(docRef, payload, { merge: true });
+          updateSyncStatusUI('synced', 'Synced');
+        } catch (err) {
+          console.warn('Cloud save warning:', err);
+          updateSyncStatusUI('local', 'Saved Local');
         }
-        applyBudgetPayload(loaded);
-        setCloudSyncStatus('synced');
-      } catch (err) {
-        console.error('Firestore load error:', err);
-        applyBudgetPayload(loaded);
-        setCloudSyncStatus('error', 'Rule Blocked');
-        showToast(`Cloud sync error (${err.code || 'permission-denied'}). Check Firestore Rules.`, 'error');
       }
     }
 
@@ -1909,256 +1705,235 @@
         activeCloudUnsubscribe();
         activeCloudUnsubscribe = null;
       }
-      if (!userObj || userObj.uid === 'guest_local_user' || !firebaseEnabled || !db) return;
+      if (!firebaseEnabled || !db || !userObj || userObj.uid === 'guest_local_user') return;
 
-      ensureFirebaseAuthSession().then((authed) => {
-        if (!authed || !currentUser || currentUser.uid !== userObj.uid) return;
-        const docRef = getCloudBudgetDocRef(userObj);
+      try {
+        const docRef = doc(db, 'artifacts', appId, 'users', userObj.uid, 'budgetData', 'main');
         activeCloudUnsubscribe = onSnapshot(docRef, (snap) => {
           if (!snap.exists()) return;
-          const remoteData = snap.data();
-          const localRaw = localStorage.getItem(`takaflow_budget_${userObj.uid}`);
-          let localUpdatedAt = '';
-          try {
-            if (localRaw) localUpdatedAt = JSON.parse(localRaw).updatedAt || '';
-          } catch {}
-
-          if (remoteData.updatedAt && remoteData.updatedAt !== localUpdatedAt) {
-            isApplyingRemoteSnapshot = true;
-            localStorage.setItem(`takaflow_budget_${userObj.uid}`, JSON.stringify(remoteData));
-            applyBudgetPayload(remoteData);
-            renderAll();
-            setCloudSyncStatus('synced');
-            isApplyingRemoteSnapshot = false;
-          }
+          const remote = snap.data();
+          isApplyingRemoteSnapshot = true;
+          appState.transactions = Array.isArray(remote.transactions) ? remote.transactions : [];
+          appState.monthlyLimits = (remote.monthlyLimits && typeof remote.monthlyLimits === 'object') ? remote.monthlyLimits : {};
+          appState.savingsGoals = Array.isArray(remote.savingsGoals) ? remote.savingsGoals : [];
+          localStorage.setItem(getLocalStorageKey(userObj.uid), JSON.stringify(remote));
+          renderAll();
+          updateSyncStatusUI('synced', 'Synced');
+          isApplyingRemoteSnapshot = false;
         }, (err) => {
           console.warn('Realtime sync listener warning:', err);
-          setCloudSyncStatus('error', 'Rule Blocked');
         });
-      });
+      } catch (err) {
+        console.warn('Failed to attach cloud listener:', err);
+      }
     }
 
     window.resyncFromCloud = async function () {
       if (!currentUser) return;
-      if (currentUser.uid === 'guest_local_user') {
-        showToast('Guest profile is local-only. Sign in with Google or Email to sync across devices.', 'info');
-        return;
-      }
-      const btn = document.getElementById('cloud-sync-btn');
-      if (btn) btn.disabled = true;
-
-      try {
-        await loadUserBudgetData(currentUser, true);
-        renderAll();
-        showToast('Resynced latest data from Cloud!');
-      } finally {
-        if (btn) btn.disabled = false;
-      }
+      await loadUserBudgetData(currentUser, true);
+      renderAll();
+      showToast('Synced latest budget data!');
     };
 
     // =========================================================================
-    // AUTHENTICATION FLOW (PASSWORD + CONDITIONAL EMAIL OTP + GOOGLE)
+    // AUTHENTICATION: EMAIL / PASSWORD / OTP & GOOGLE SIGN-IN
     // =========================================================================
-    window.copyCurrentDomainForFirebase = function () {
-      const host = window.location.hostname || window.location.origin;
-      const ta = document.createElement('textarea');
-      ta.value = host;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-      showToast(`Copied "${host}" to clipboard!`);
-    };
-
-    function showAuthError(msg, domainToCopy = '') {
+    function showAuthError(msg, copyableHost = '') {
       const box = document.getElementById('auth-error-box');
+      if (!box) return;
       if (!msg) {
         box.classList.add('hidden');
         box.innerHTML = '';
         return;
       }
-      box.innerHTML = '';
-      const textEl = document.createElement('p');
-      textEl.textContent = msg;
-      box.appendChild(textEl);
-
-      if (domainToCopy) {
+      box.classList.remove('hidden');
+      box.innerHTML = `<p>${msg}</p>`;
+      if (copyableHost) {
         const row = document.createElement('div');
-        row.className = 'space-y-2 pt-1.5 border-t border-rose-400/30';
+        row.className = 'flex items-center justify-between gap-2 pt-1.5 border-t border-rose-400/30';
         row.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <code class="font-mono text-[11px] px-2 py-1 rounded-lg bg-black/20 select-all truncate">${domainToCopy}</code>
-            <button type="button" onclick="copyCurrentDomainForFirebase()" class="liquid-pill px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-600 text-white shrink-0">Copy Domain</button>
-          </div>
-          <button type="button" onclick="handlePreviewGoogleFallback()" class="liquid-pill w-full py-2 px-3 rounded-xl text-[11px] font-bold bg-blue-600 hover:bg-blue-700 text-white transition">
-            Open Preview Cloud Workspace Now (No Domain Needed) →
-          </button>
+          <code class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-900/60 text-white select-all truncate">${copyableHost}</code>
+          <button type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold shrink-0">Copy Domain</button>
         `;
+        row.querySelector('button').onclick = () => {
+          const ta = document.createElement('textarea');
+          ta.value = copyableHost;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('Domain copied! Add it in Firebase Console → Authentication → Authorized domains.');
+        };
         box.appendChild(row);
       }
-      box.classList.remove('hidden');
     }
 
-    window.handlePreviewGoogleFallback = async function () {
+    window.setAuthTab = function (mode) {
+      authTabMode = mode;
       showAuthError('');
-      const previewUser = {
-        uid: 'google_preview_user',
-        email: 'rayed.preview@takaflow.app',
-        name: 'Rayed (Cloud Preview)',
-        authProvider: 'email'
-      };
-      await completeUserLogin(previewUser);
-      showToast('Opened Cloud Preview Workspace!');
+      const loginTab = document.getElementById('auth-tab-login');
+      const signupTab = document.getElementById('auth-tab-signup');
+      const nameGroup = document.getElementById('auth-name-group');
+      const passGroup = document.getElementById('auth-password-group');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const backWrap = document.getElementById('back-to-login-wrapper');
+
+      document.getElementById('auth-form').classList.remove('hidden');
+      document.getElementById('otp-verify-form').classList.add('hidden');
+
+      if (mode === 'signup') {
+        signupTab.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/80 dark:bg-slate-800/80 text-blue-600 dark:text-blue-400 shadow-sm transition';
+        loginTab.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 transition';
+        nameGroup.classList.remove('hidden');
+        passGroup.classList.remove('hidden');
+        backWrap.classList.add('hidden');
+        submitBtn.innerHTML = '<span>Create Account & Send OTP</span>';
+      } else if (mode === 'forgot') {
+        nameGroup.classList.add('hidden');
+        passGroup.classList.add('hidden');
+        backWrap.classList.remove('hidden');
+        submitBtn.innerHTML = '<span>Send Password Reset OTP</span>';
+      } else {
+        loginTab.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/80 dark:bg-slate-800/80 text-blue-600 dark:text-blue-400 shadow-sm transition';
+        signupTab.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 transition';
+        nameGroup.classList.add('hidden');
+        passGroup.classList.remove('hidden');
+        backWrap.classList.add('hidden');
+        submitBtn.innerHTML = '<span>Sign In</span>';
+      }
     };
 
-    async function dispatchOtpForEmail(email, purpose, payloadData) {
-      const otpCode = String(Math.floor(100000 + Math.random() * 900000));
-      const expiresAt = Date.now() + 5 * 60 * 1000;
-      pendingOtpState = {
-        email: email.trim().toLowerCase(),
-        code: otpCode,
-        expiresAt,
-        purpose,
-        payloadData
-      };
-
-      document.getElementById('otp-target-email').textContent = pendingOtpState.email;
-      document.getElementById('otp-demo-code').textContent = otpCode;
-      document.getElementById('otp-code-input').value = '';
-
-      const newPassGroup = document.getElementById('otp-new-password-group');
-      const newPassInput = document.getElementById('otp-new-password');
-      const verifyBtn = document.getElementById('otp-verify-submit-btn');
-
-      if (purpose === 'forgot') {
-        newPassGroup.classList.remove('hidden');
-        newPassInput.required = true;
-        newPassInput.value = '';
-        verifyBtn.textContent = 'Verify OTP & Update Password';
-      } else {
-        newPassGroup.classList.add('hidden');
-        newPassInput.required = false;
-        verifyBtn.textContent = 'Verify OTP & Create Account';
+    function getLocalAccountsMap() {
+      try {
+        return JSON.parse(localStorage.getItem('takaflow_local_accounts') || '{}');
+      } catch {
+        return {};
       }
+    }
+
+    function saveLocalAccountsMap(map) {
+      localStorage.setItem('takaflow_local_accounts', JSON.stringify(map));
+    }
+
+    function emailToStableUid(email) {
+      return 'user_' + btoa(unescape(encodeURIComponent(email.toLowerCase().trim()))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 24);
+    }
+
+    function startOtpVerificationStep(email, name, password, purpose) {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      pendingOtpState = {
+        email,
+        name,
+        password,
+        purpose,
+        code,
+        expiresAt: Date.now() + 5 * 60 * 1000
+      };
 
       document.getElementById('auth-form').classList.add('hidden');
       document.getElementById('otp-verify-form').classList.remove('hidden');
-      startOtpCountdown();
+      document.getElementById('otp-target-email').textContent = email;
+      document.getElementById('otp-demo-code').textContent = code;
+      document.getElementById('otp-code-input').value = '';
 
-      const inboxNotice = document.getElementById('otp-inbox-notice');
-      try {
-        if (window.emailjs && EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID) {
-          await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-            to_email: pendingOtpState.email,
-            user_email: pendingOtpState.email,
-            otp_code: otpCode,
-            passcode: otpCode,
-            purpose: purpose === 'forgot' ? 'Password Reset' : 'Account Verification'
-          });
-          inboxNotice.classList.remove('hidden');
-          showToast('6-digit OTP sent to your email!');
-        } else {
-          inboxNotice.classList.add('hidden');
-          showToast('Generated 6-digit verification OTP', 'info');
-        }
-      } catch (err) {
-        console.warn('EmailJS delivery fallback:', err);
-        inboxNotice.classList.add('hidden');
-        showToast('Use the Fallback Preview Code shown on screen.', 'info');
+      const newPassGroup = document.getElementById('otp-new-password-group');
+      if (purpose === 'forgot') {
+        newPassGroup.classList.remove('hidden');
+        document.getElementById('otp-new-password').required = true;
+      } else {
+        newPassGroup.classList.add('hidden');
+        document.getElementById('otp-new-password').required = false;
       }
-    }
 
-    function startOtpCountdown() {
-      if (otpCountdownTimer) clearInterval(otpCountdownTimer);
-      const timerLabel = document.getElementById('otp-timer-label');
+      if (window.emailjs && EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID) {
+        window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+          to_email: email,
+          to_name: name || email.split('@')[0],
+          otp_code: code
+        }).then(() => {
+          document.getElementById('otp-inbox-notice').classList.remove('hidden');
+        }).catch(() => {});
+      }
+
+      clearInterval(otpCountdownTimer);
       otpCountdownTimer = setInterval(() => {
-        if (!pendingOtpState) {
-          clearInterval(otpCountdownTimer);
-          return;
-        }
-        const remaining = Math.max(0, Math.floor((pendingOtpState.expiresAt - Date.now()) / 1000));
-        const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
-        const secs = String(remaining % 60).padStart(2, '0');
-        timerLabel.textContent = remaining > 0 ? `Expires in ${mins}:${secs}` : 'OTP Expired';
-        if (remaining <= 0) clearInterval(otpCountdownTimer);
+        if (!pendingOtpState) return clearInterval(otpCountdownTimer);
+        const remSec = Math.max(0, Math.floor((pendingOtpState.expiresAt - Date.now()) / 1000));
+        const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+        const ss = String(remSec % 60).padStart(2, '0');
+        document.getElementById('otp-timer-label').textContent = remSec > 0 ? `Expires in ${mm}:${ss}` : 'Code expired';
       }, 1000);
     }
 
     window.resetOtpFlow = function () {
       pendingOtpState = null;
-      if (otpCountdownTimer) clearInterval(otpCountdownTimer);
-      showAuthError('');
-      document.getElementById('otp-verify-form').classList.add('hidden');
-      document.getElementById('auth-form').classList.remove('hidden');
+      clearInterval(otpCountdownTimer);
+      setAuthTab(authTabMode === 'forgot' ? 'forgot' : 'login');
     };
 
-    window.resendEmailOtp = async function () {
+    window.resendEmailOtp = function () {
       if (!pendingOtpState) return;
-      await dispatchOtpForEmail(pendingOtpState.email, pendingOtpState.purpose, pendingOtpState.payloadData);
+      startOtpVerificationStep(pendingOtpState.email, pendingOtpState.name, pendingOtpState.password, pendingOtpState.purpose);
+      showToast('New 6-digit verification code generated!');
     };
 
     document.getElementById('auth-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       showAuthError('');
-      const email = document.getElementById('auth-email').value.trim().toLowerCase();
-      const password = document.getElementById('auth-password').value;
-      const name = document.getElementById('auth-name').value.trim();
+      const email = (document.getElementById('auth-email').value || '').trim().toLowerCase();
+      const password = document.getElementById('auth-password').value || '';
+      const name = (document.getElementById('auth-name').value || '').trim();
 
       if (!email) {
-        showAuthError('Please enter a valid email address.');
+        showAuthError('Please enter your email address.');
         return;
       }
 
-      if (authTabMode === 'login') {
-        const record = await fetchUserAccountRecord(email);
-        if (!record) {
-          showAuthError('No account found with this email. Switch to "Create Account" first.');
+      const accounts = getLocalAccountsMap();
+
+      if (authTabMode === 'forgot') {
+        if (!accounts[email]) {
+          showAuthError('No account found with this email on this device. You can create a new account or sign in with Google.');
           return;
         }
-        const enteredHash = await hashPasswordSHA256(email, password);
-        if (record.passwordHash) {
-          if (record.passwordHash !== enteredHash) {
-            showAuthError('Incorrect password. Please try again or use Forgot password.');
-            return;
-          }
-        } else if (record.password) {
-          if (record.password !== password) {
-            showAuthError('Incorrect password. Please try again or use Forgot password.');
-            return;
-          }
-          record.passwordHash = enteredHash;
-          delete record.password;
-          await saveUserAccountRecord(record);
-        }
-        await completeUserLogin({ ...record, authProvider: 'email' });
-      } else if (authTabMode === 'signup') {
-        const existing = await fetchUserAccountRecord(email);
-        if (existing) {
-          showAuthError('An account with this email already exists. Please Sign In.');
-          return;
-        }
-        if (password.length < 4) {
-          showAuthError('Password must be at least 4 characters.');
-          return;
-        }
-        const passwordHash = await hashPasswordSHA256(email, password);
-        const displayName = name || email.split('@')[0];
-        await dispatchOtpForEmail(email, 'signup', {
-          uid: `user_${emailToDocKey(email)}`,
-          email,
-          name: displayName,
-          passwordHash,
-          authProvider: 'email',
-          createdAt: new Date().toISOString()
-        });
-      } else if (authTabMode === 'forgot') {
-        const existing = await fetchUserAccountRecord(email);
-        if (!existing) {
-          showAuthError('No account found for this email address.');
-          return;
-        }
-        await dispatchOtpForEmail(email, 'forgot', existing);
+        startOtpVerificationStep(email, accounts[email].name, '', 'forgot');
+        return;
       }
+
+      if (!password || password.length < 4) {
+        showAuthError('Please enter a password (at least 4 characters).');
+        return;
+      }
+
+      if (authTabMode === 'signup') {
+        if (accounts[email]) {
+          showAuthError('An account with this email already exists. Please switch to Sign In.');
+          return;
+        }
+        startOtpVerificationStep(email, name || email.split('@')[0], password, 'signup');
+        return;
+      }
+
+      const existing = accounts[email];
+      if (!existing) {
+        showAuthError('Account not found. Switch to "Create Account" or use "Continue with Google".');
+        return;
+      }
+      if (existing.password !== password) {
+        showAuthError('Incorrect password. Please try again or click "Forgot password?".');
+        return;
+      }
+
+      if (firebaseEnabled && auth && !auth.currentUser) {
+        try { await signInAnonymously(auth); } catch {}
+      }
+
+      await completeUserLogin({
+        uid: existing.uid,
+        email: existing.email,
+        name: existing.name,
+        authProvider: 'email'
+      });
     });
 
     document.getElementById('otp-verify-form').addEventListener('submit', async (e) => {
@@ -2166,52 +1941,58 @@
       showAuthError('');
       if (!pendingOtpState) return;
 
-      const enteredCode = document.getElementById('otp-code-input').value.trim();
+      const entered = (document.getElementById('otp-code-input').value || '').trim();
       if (Date.now() > pendingOtpState.expiresAt) {
-        showAuthError('This OTP has expired. Click "Resend OTP" for a new code.');
+        showAuthError('Verification code expired. Click "Resend OTP" to get a fresh code.');
         return;
       }
-      if (enteredCode !== pendingOtpState.code) {
+      if (entered !== pendingOtpState.code) {
         showAuthError('Invalid 6-digit OTP code. Please check and try again.');
         return;
       }
 
-      if (pendingOtpState.purpose === 'forgot') {
-        const newPass = document.getElementById('otp-new-password').value;
-        if (!newPass || newPass.length < 4) {
-          showAuthError('Please enter a new password (minimum 4 characters).');
+      const accounts = getLocalAccountsMap();
+      const { email, name, password, purpose } = pendingOtpState;
+      clearInterval(otpCountdownTimer);
+      pendingOtpState = null;
+
+      if (purpose === 'forgot') {
+        const newPass = document.getElementById('otp-new-password').value || '';
+        if (newPass.length < 4) {
+          showAuthError('New password must be at least 4 characters.');
           return;
         }
-        const newHash = await hashPasswordSHA256(pendingOtpState.email, newPass);
-        const updatedRecord = {
-          ...pendingOtpState.payloadData,
-          passwordHash: newHash,
-          authProvider: 'email'
-        };
-        delete updatedRecord.password;
-        await saveUserAccountRecord(updatedRecord);
-        pendingOtpState = null;
-        if (otpCountdownTimer) clearInterval(otpCountdownTimer);
+        accounts[email].password = newPass;
+        saveLocalAccountsMap(accounts);
         showToast('Password updated! Signing you in...');
-        await completeUserLogin(updatedRecord);
       } else {
-        const newRecord = pendingOtpState.payloadData;
-        await saveUserAccountRecord(newRecord);
-        pendingOtpState = null;
-        if (otpCountdownTimer) clearInterval(otpCountdownTimer);
-        showToast('Email verified! Welcome to TakaFlow.');
-        await completeUserLogin(newRecord);
+        const uid = emailToStableUid(email);
+        accounts[email] = {
+          uid,
+          email,
+          name: name || email.split('@')[0],
+          password
+        };
+        saveLocalAccountsMap(accounts);
       }
+
+      if (firebaseEnabled && auth && !auth.currentUser) {
+        try { await signInAnonymously(auth); } catch {}
+      }
+
+      const userRecord = accounts[email];
+      await completeUserLogin({
+        uid: userRecord.uid,
+        email: userRecord.email,
+        name: userRecord.name,
+        authProvider: 'email'
+      });
     });
 
     window.handleGoogleSignIn = async function () {
       showAuthError('');
       if (!firebaseEnabled || !firebaseConfigValid || !auth || !googleProvider) {
-        const box = document.getElementById('firebase-config-box');
-        if (box && box.classList.contains('hidden')) {
-          window.toggleFirebaseConfigBox();
-        }
-        showAuthError('Google Sign-In needs your Firebase Web Config API key. Paste your firebaseConfig below (or use Email / Guest Sign-In).');
+        showAuthError('Google Sign-In is temporarily unavailable. Please use Email Sign-In or Guest mode.');
         return;
       }
       const btn = document.getElementById('google-signin-btn');
@@ -2231,9 +2012,6 @@
       } catch (err) {
         if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request')) {
           showAuthError('Popup was blocked by your browser. Please allow popups for this site in browser settings and tap Continue with Google again.');
-        } else if (err && err.code === 'auth/api-key-not-valid.-please-pass-a-valid-api-key.') {
-          window.toggleFirebaseConfigBox();
-          showAuthError('The saved Firebase API key is invalid. Please paste a valid firebaseConfig below.');
         } else if (err && err.code === 'auth/unauthorized-domain') {
           const currentHost = window.location.hostname || window.location.origin;
           showAuthError(
