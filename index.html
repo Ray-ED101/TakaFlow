@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TakaFlow — Personal Monthly Budget & Backlog Tracker (BDT)</title>
+  <!-- Custom TakaFlow Browser Tab Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231d4ed8'/%3E%3Cstop offset='100%25' stop-color='%234338ca'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='16' fill='url(%23g)'/%3E%3Cpath d='M12 46 C22 52, 33 38, 44 42 C49 44, 53 40, 55 36' fill='none' stroke='%2334d399' stroke-width='4.5' stroke-linecap='round'/%3E%3Ctext x='31' y='42' text-anchor='middle' font-family='Inter,sans-serif' font-weight='900' font-size='36' fill='%23ffffff'%3E%E0%A7%B3%3C/text%3E%3C/svg%3E" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js for responsive data visualization -->
@@ -91,9 +93,17 @@
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl my-auto">
       <div class="flex items-center justify-between mb-6">
         <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-extrabold text-2xl shadow-lg shadow-blue-500/25">
-            ৳
-          </div>
+          <svg class="w-11 h-11 rounded-2xl shadow-lg shadow-blue-500/25 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="tfAuthGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#1D4ED8"/>
+                <stop offset="1" stop-color="#4338CA"/>
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="16" fill="url(#tfAuthGrad)"/>
+            <path d="M12 46C22 52 33 38 44 42C49 44 53 40 55 36" stroke="#34D399" stroke-width="4.5" stroke-linecap="round"/>
+            <text x="31" y="42" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="35">৳</text>
+          </svg>
           <div>
             <h1 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">TakaFlow BDT</h1>
             <p class="text-xs text-slate-500 dark:text-slate-400">Multi-User Budget & Google Drive Sync</p>
@@ -239,301 +249,267 @@
         </div>
       </div>
 
-      <!-- Portable Google Drive File Backup / Restore Fallback -->
-      <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
-        <p class="text-xs font-bold text-slate-800 dark:text-slate-200">Instant Manual Google Drive File Backup</p>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400">Download your encrypted-ready JSON snapshot to upload to Google Drive, or restore an existing Drive file anytime.</p>
-        <div class="grid grid-cols-2 gap-2.5">
-          <button type="button" onclick="downloadDriveBackupFile()" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
-            Download Drive Backup (.json)
-          </button>
-          <label class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition text-center cursor-pointer">
-            <span>Import Backup (.json)</span>
-            <input type="file" id="import-drive-file-input" accept=".json,application/json" onchange="handleImportDriveFile(event)" class="hidden" />
-          </label>
-        </div>
+      <!-- Offline / Portable JSON Backup & Restore -->
+      <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="downloadDriveBackupFile()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          Download .json Backup
+        </button>
+        <label class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300 cursor-pointer transition">
+          <span>Import .json Backup</span>
+          <input type="file" accept=".json" onchange="handleImportDriveFile(event)" class="hidden" />
+        </label>
       </div>
     </div>
   </div>
 
-  <!-- Add / Edit Savings Goal Modal -->
-  <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+  <!-- ========================================================= -->
+  <!-- EDIT TRANSACTION MODAL                                    -->
+  <!-- ========================================================= -->
+  <div id="edit-tx-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 id="goal-modal-title" class="text-lg font-bold">New Savings Goal</h3>
-        <button type="button" onclick="closeGoalModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Edit Transaction</h3>
+        <button type="button" onclick="closeEditTxModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600">✕</button>
       </div>
-      <form id="goal-form" class="space-y-4">
-        <input type="hidden" id="goal-id" />
-        <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Goal Name</label>
-          <input type="text" id="goal-name" required placeholder="e.g., Emergency Fund, New Laptop, Cox's Bazar Trip" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Target Amount (৳)</label>
-            <input type="number" id="goal-target" min="1" step="any" required placeholder="50000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Current Saved (৳)</label>
-            <input type="number" id="goal-saved" min="0" step="any" required placeholder="15000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Target Date / Note</label>
-          <input type="text" id="goal-note" placeholder="e.g., Target: June 2027" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-        </div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeGoalModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Cancel</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">Save Goal</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Edit Transaction Modal -->
-  <div id="edit-tx-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold">Edit Transaction</h3>
-        <button type="button" onclick="closeEditTxModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-      <form id="edit-tx-form" class="space-y-4">
+      <form id="edit-tx-form" class="space-y-3.5">
         <input type="hidden" id="edit-tx-id" />
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Type</label>
-            <select id="edit-tx-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="expense">Expense (-)</option>
-              <option value="income">Income (+)</option>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Type</label>
+            <select id="edit-tx-type" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Date</label>
-            <input type="date" id="edit-tx-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Date</label>
+            <input type="date" id="edit-tx-date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Category</label>
-            <select id="edit-tx-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500"></select>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Category</label>
+            <select id="edit-tx-category" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></select>
           </div>
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Amount (৳)</label>
-            <input type="number" id="edit-tx-amount" min="1" step="any" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-500" />
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Amount (৳)</label>
+            <input type="number" id="edit-tx-amount" min="1" step="any" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono font-bold" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Payment Method</label>
-            <select id="edit-tx-method" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Wallet / Method</label>
+            <select id="edit-tx-method" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
               <option value="Cash">Cash</option>
               <option value="bKash">bKash</option>
               <option value="Nagad">Nagad</option>
+              <option value="RapidPass">RapidPass</option>
               <option value="Bank / Card">Bank / Card</option>
-              <option value="RapidPass">RapidPass / MRT</option>
             </select>
           </div>
-          <div id="edit-subtag-container">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Travel Mode / Sub-tag</label>
-            <select id="edit-tx-subtag" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="">General</option>
-              <option value="Metro / RapidPass">Metro / RapidPass</option>
-              <option value="Local Bus">Local Bus</option>
-              <option value="Rickshaw">Rickshaw</option>
-              <option value="CNG / Rideshare">CNG / Rideshare</option>
-            </select>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Travel Mode (Optional)</label>
+            <input type="text" id="edit-tx-subtag" placeholder="e.g. Metro / RapidPass" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Description / Note</label>
-          <input type="text" id="edit-tx-note" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Note</label>
+          <input type="text" id="edit-tx-note" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
         </div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeEditTxModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Cancel</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white">Update Entry</button>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditTxModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white">Save Changes</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Top Sticky Header -->
-  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-wrap items-center justify-between gap-3 py-3.5">
-        <!-- Brand Logo & Title -->
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-extrabold text-xl shadow-md shadow-blue-500/20">
-            ৳
+  <!-- ========================================================= -->
+  <!-- SAVINGS GOAL MODAL                                        -->
+  <!-- ========================================================= -->
+  <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="goal-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">New Savings Goal</h3>
+        <button type="button" onclick="closeGoalModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <form id="goal-form" class="space-y-3.5">
+        <input type="hidden" id="goal-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Goal Name</label>
+          <input type="text" id="goal-name" required placeholder="e.g., Emergency Fund, Laptop Upgrade" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Target Amount (৳)</label>
+            <input type="number" id="goal-target" min="1" required placeholder="50000" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono font-bold" />
           </div>
           <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">TakaFlow</h1>
-              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800">BDT (৳)</span>
-            </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Personal Monthly Budget & Multi-Month Backlog</p>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Already Saved (৳)</label>
+            <input type="number" id="goal-saved" min="0" value="0" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono font-bold" />
           </div>
         </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Milestone Note (Optional)</label>
+          <input type="text" id="goal-note" placeholder="e.g., Target by Dec 2026" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeGoalModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Save Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-        <!-- Primary View Switcher & Controls -->
-        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          <!-- View Mode Toggle: Monthly Tracker vs All Months Backlog -->
-          <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">
-            <button id="tab-monthly-btn" onclick="switchView('monthly')" class="px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-              <span>Monthly View</span>
-            </button>
-            <button id="tab-backlog-btn" onclick="switchView('backlog')" class="px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-              <span>All Months Backlog</span>
-            </button>
+  <!-- ========================================================= -->
+  <!-- TOP NAVIGATION HEADER                                     -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <svg class="w-9 h-9 rounded-xl shadow-sm shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="64" height="64" rx="16" fill="#1D4ED8"/>
+          <path d="M12 46C22 52 33 38 44 42C49 44 53 40 55 36" stroke="#34D399" stroke-width="4.5" stroke-linecap="round"/>
+          <text x="31" y="42" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="35">৳</text>
+        </svg>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">TakaFlow</span>
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800">BDT ৳</span>
           </div>
-
-          <!-- Google Drive Sync Button -->
-          <button type="button" onclick="openDriveModal()" title="Google Drive Sync & Backup" class="px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/70 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition flex items-center gap-1.5">
-            <span id="header-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M7.71 3.5L1.15 15l3.43 6 6.55-11.5L7.71 3.5zm1.72 0l6.55 11.5h6.87L16.3 3.5H9.43zm6.12 13L12.12 21h9.73l3.43-4.5h-9.73z"/></svg>
-            <span class="hidden md:inline">Google Drive</span>
-          </button>
-
-          <!-- Year Selector -->
-          <select id="year-selector" aria-label="Select Year" class="px-2.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-            <option value="2025">2025</option>
-            <option value="2026" selected>2026</option>
-            <option value="2027">2027</option>
-          </select>
-
-          <!-- Active User Profile & Switch / Logout Menu -->
-          <div class="relative">
-            <button type="button" onclick="toggleUserMenu()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 transition">
-              <img id="user-avatar-img" src="" alt="User Avatar" class="w-6 h-6 rounded-lg object-cover hidden" />
-              <span id="user-avatar-initial" class="w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">U</span>
-              <span id="user-display-name" class="text-xs font-semibold text-slate-800 dark:text-slate-200 max-w-[90px] truncate hidden sm:inline">User</span>
-              <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-            </button>
-
-            <!-- Dropdown Menu -->
-            <div id="user-dropdown-menu" class="hidden absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-2 z-40">
-              <div class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800">
-                <p id="menu-user-name" class="text-xs font-bold text-slate-900 dark:text-white truncate">Signed In User</p>
-                <p id="menu-user-email" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">user@example.com</p>
-                <p id="menu-user-uid" class="text-[10px] font-mono text-slate-400 mt-0.5 truncate">UID: —</p>
-              </div>
-              <button type="button" onclick="closeUserMenu(); openDriveModal();" class="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2">
-                <span>Google Drive Sync & Backup</span>
-              </button>
-              <button type="button" onclick="closeUserMenu(); confirmResetToZero();" class="w-full text-left px-4 py-2 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 flex items-center gap-2">
-                <span>Reset All My Data to ৳0</span>
-              </button>
-              <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
-              <button type="button" onclick="closeUserMenu(); handleSignOut();" class="w-full text-left px-4 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2">
-                <span>Switch User / Sign Out</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Theme Toggle -->
-          <button id="theme-toggle" title="Toggle Dark/Light Theme" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition">
-            <svg id="sun-icon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-            <svg id="moon-icon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-          </button>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Personal Monthly Budget & Wallet Tracker</p>
         </div>
       </div>
 
-      <!-- Month Strip Selector (Visible in Monthly View) -->
-      <div id="month-strip-container" class="pb-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <!-- Populated dynamically via JS -->
+      <!-- Center View Switcher + Year Selector -->
+      <div class="flex items-center gap-2">
+        <div class="flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <button type="button" id="tab-monthly-btn" onclick="switchView('monthly')" class="px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm">
+            Monthly View
+          </button>
+          <button type="button" id="tab-backlog-btn" onclick="switchView('backlog')" class="px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+            All Months Backlog
+          </button>
+        </div>
+
+        <select id="year-selector" aria-label="Select Year" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="2025">2025</option>
+          <option value="2026" selected>2026</option>
+          <option value="2027">2027</option>
+        </select>
       </div>
+
+      <!-- Right Controls: Drive Sync, Theme Toggle & User Profile Menu -->
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openDriveModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/70 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M7.71 3.5L1.15 15l3.43 6 6.55-11.5L7.71 3.5zm1.72 0l6.55 11.5h6.87L16.3 3.5H9.43zm6.12 13L12.12 21h9.73l3.43-4.5h-9.73z"/></svg>
+          <span class="hidden md:inline">Google Drive</span>
+        </button>
+
+        <button type="button" id="theme-toggle" title="Toggle Dark Mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+
+        <!-- User Account Menu -->
+        <div class="relative">
+          <button type="button" onclick="toggleUserMenu()" class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+            <span id="user-avatar-initial" class="w-6 h-6 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center justify-center">U</span>
+            <img id="user-avatar-img" src="" alt="" class="hidden w-6 h-6 rounded-lg object-cover" />
+            <span id="user-display-name" class="text-xs font-bold text-slate-700 dark:text-slate-200 max-w-[90px] truncate">User</span>
+          </button>
+
+          <div id="user-dropdown-menu" class="hidden absolute right-0 mt-2 w-60 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-3 z-40">
+            <div class="pb-2.5 mb-2.5 border-b border-slate-100 dark:border-slate-800">
+              <p id="menu-user-name" class="text-xs font-bold text-slate-900 dark:text-white truncate">Verified User</p>
+              <p id="menu-user-email" class="text-[11px] text-slate-500 dark:text-slate-400 truncate"></p>
+              <p id="menu-user-uid" class="text-[10px] font-mono text-slate-400 truncate mt-0.5"></p>
+            </div>
+            <div class="space-y-1">
+              <button type="button" onclick="closeUserMenu(); exportMonthCSV();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Export Current Month CSV</button>
+              <button type="button" onclick="closeUserMenu(); copyLimitsFromPreviousMonth();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Copy Prev Month Caps</button>
+              <button type="button" onclick="closeUserMenu(); confirmResetToZero();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition">Reset All Data to ৳0</button>
+              <button type="button" onclick="closeUserMenu(); handleSignOut();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition mt-1">Sign Out / Switch User</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 12-Month Horizontal Selector Strip -->
+    <div id="month-strip-container" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <!-- Populated dynamically -->
     </div>
   </header>
 
-  <!-- Main Content Area -->
+  <!-- ========================================================= -->
+  <!-- MAIN APPLICATION CONTAINER                                -->
+  <!-- ========================================================= -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- ========================================================= -->
-    <!-- VIEW 1: MONTHLY DETAILED TRACKER VIEW                     -->
-    <!-- ========================================================= -->
+    <!-- VIEW 1: MONTHLY BUDGET & EXPENSE DASHBOARD -->
     <div id="monthly-view" class="space-y-6">
 
-      <!-- Active Month Header Banner -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+      <!-- Month Heading & Quick Actions Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class="flex items-center gap-2.5">
-            <h2 id="active-month-heading" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">December 2026</h2>
-            <span id="active-month-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Active Month</span>
-          </div>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Track daily travel fares, monthly bills, savings contributions, and spending caps in ৳.</p>
+          <h2 id="active-month-heading" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">December 2026</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Monthly cash flow, daily travel fare tracking, category limits & wallet balances</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="copyLimitsFromPreviousMonth()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-            <span>Sync Prev Month Caps</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="copyLimitsFromPreviousMonth()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            Sync Prev Month Caps
           </button>
-          <button onclick="exportMonthCSV()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            <span>Export Month CSV</span>
+          <button type="button" onclick="exportMonthCSV()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            Export CSV
           </button>
         </div>
       </div>
 
-      <!-- 4 Top KPI Summary Cards -->
+      <!-- Top 4 KPI Summary Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Total Income -->
         <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Monthly Income</span>
-            <span class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            </span>
-          </div>
-          <div id="kpi-income" class="mt-3 text-2xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">৳0</div>
-          <div id="kpi-income-sub" class="mt-1 text-xs text-slate-500 dark:text-slate-400">0 income entries</div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Monthly Income</span>
+          <div id="kpi-income" class="mt-3 text-2xl font-extrabold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">৳0</div>
+          <p id="kpi-income-sub" class="mt-1 text-xs text-slate-500 dark:text-slate-400">0 income entries</p>
         </div>
 
-        <!-- Total Expenses -->
         <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Monthly Expenses</span>
-            <span class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/></svg>
-            </span>
-          </div>
-          <div id="kpi-expense" class="mt-3 text-2xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">৳0</div>
-          <div id="kpi-expense-sub" class="mt-1 text-xs text-slate-500 dark:text-slate-400">0% of total budget cap</div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Monthly Expenses</span>
+          <div id="kpi-expense" class="mt-3 text-2xl font-extrabold font-mono tabular-nums text-rose-600 dark:text-rose-400">৳0</div>
+          <p id="kpi-expense-sub" class="mt-1 text-xs text-slate-500 dark:text-slate-400">0% of ৳0 total cap</p>
         </div>
 
-        <!-- Net Savings / Surplus -->
         <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Net Surplus & Rate</span>
-            <span class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
-            </span>
-          </div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Net Cash Surplus</span>
           <div id="kpi-net" class="mt-3 text-2xl font-extrabold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">৳0</div>
-          <div id="kpi-savings-rate" class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Savings rate: 0.0%</div>
+          <p id="kpi-savings-rate" class="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">Savings rate: 0.0%</p>
         </div>
 
-        <!-- Daily Travel Fare Focus Card -->
-        <div class="bg-gradient-to-br from-blue-600 to-indigo-700 p-5 rounded-2xl text-white shadow-md shadow-blue-600/15">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-blue-200/80 dark:border-blue-900/70 shadow-sm">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-blue-100">Daily Travel Fare</span>
-            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-white/15 text-white">Transit Focus</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">Daily Travel Fare</span>
+            <span id="kpi-travel-pct" class="text-xs font-mono font-bold text-blue-600 dark:text-blue-400">0%</span>
           </div>
-          <div id="kpi-travel" class="mt-3 text-2xl font-extrabold font-mono tabular-nums">৳0</div>
-          <div class="mt-2">
-            <div class="flex justify-between text-[11px] text-blue-100 mb-1">
-              <span id="kpi-travel-sub">Cap: ৳0</span>
-              <span id="kpi-travel-pct">0%</span>
-            </div>
-            <div class="w-full h-1.5 bg-black/25 rounded-full overflow-hidden">
-              <div id="kpi-travel-bar" class="h-full bg-white rounded-full transition-all duration-300" style="width: 0%"></div>
-            </div>
+          <div id="kpi-travel" class="mt-3 text-2xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">৳0</div>
+          <div class="mt-2 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="kpi-travel-bar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
           </div>
+          <p id="kpi-travel-sub" class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">Cap: ৳0</p>
+        </div>
+      </div>
+
+      <!-- Wallet / Account Balances Strip (Cash, bKash, Nagad, Bank/Card, RapidPass) -->
+      <div class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Wallet & Account Balances (Cumulative)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Live balance across Cash, bKash, Nagad, Bank/Card & RapidPass including inter-wallet transfers</p>
+          </div>
+          <span id="total-wallets-balance" class="px-3 py-1 rounded-xl text-xs font-mono font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700">Total Liquidity: ৳0</span>
+        </div>
+        <div id="wallet-balances-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <!-- Populated dynamically -->
         </div>
       </div>
 
@@ -562,11 +538,12 @@
             <form id="tx-form" class="space-y-4">
               <!-- Row 1: Type Toggle + Date + Amount -->
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                <div class="sm:col-span-4">
+                <div class="sm:col-span-5">
                   <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Entry Type</label>
-                  <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div class="grid grid-cols-3 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                     <button type="button" id="type-expense-btn" onclick="setTxType('expense')" class="py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-sm transition">Expense</button>
                     <button type="button" id="type-income-btn" onclick="setTxType('income')" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">Income</button>
+                    <button type="button" id="type-transfer-btn" onclick="setTxType('transfer')" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">Transfer</button>
                   </div>
                   <input type="hidden" id="tx-type" value="expense" />
                 </div>
@@ -576,14 +553,14 @@
                   <input type="date" id="tx-date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
                 </div>
 
-                <div class="sm:col-span-4">
+                <div class="sm:col-span-3">
                   <label for="tx-amount" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Amount (৳ BDT)</label>
-                  <input type="number" id="tx-amount" min="1" step="any" required placeholder="e.g. 120" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+                  <input type="number" id="tx-amount" min="1" step="any" required placeholder="e.g. 500" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
                 </div>
               </div>
 
-              <!-- Row 2: Category + Travel Sub-tag + Payment Method -->
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <!-- Row 2A: Standard Expense/Income Fields -->
+              <div id="standard-tx-fields" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div class="sm:col-span-5">
                   <label for="tx-category" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Category</label>
                   <select id="tx-category" onchange="handleCategoryChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500"></select>
@@ -601,7 +578,7 @@
                 </div>
 
                 <div id="payment-method-wrapper" class="sm:col-span-3">
-                  <label for="tx-method" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Method</label>
+                  <label for="tx-method" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Wallet / Method</label>
                   <select id="tx-method" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500">
                     <option value="Cash">Cash</option>
                     <option value="bKash">bKash</option>
@@ -612,9 +589,38 @@
                 </div>
               </div>
 
+              <!-- Row 2B: Transfer Between Accounts Fields (Hidden unless Entry Type = Transfer) -->
+              <div id="transfer-tx-fields" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-3 p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/70">
+                <div class="sm:col-span-5">
+                  <label for="tx-from-wallet" class="block text-xs font-semibold text-indigo-800 dark:text-indigo-300 mb-1">From Wallet (Send)</label>
+                  <select id="tx-from-wallet" class="w-full px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="bKash">bKash</option>
+                    <option value="Nagad">Nagad</option>
+                    <option value="Cash">Cash</option>
+                    <option value="Bank / Card">Bank / Card</option>
+                    <option value="RapidPass">RapidPass</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2 flex items-end justify-center pb-1">
+                  <button type="button" onclick="swapTransferWallets()" title="Swap Wallets" class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                  </button>
+                </div>
+                <div class="sm:col-span-5">
+                  <label for="tx-to-wallet" class="block text-xs font-semibold text-indigo-800 dark:text-indigo-300 mb-1">To Wallet (Receive)</label>
+                  <select id="tx-to-wallet" class="w-full px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="Nagad" selected>Nagad</option>
+                    <option value="Cash">Cash</option>
+                    <option value="bKash">bKash</option>
+                    <option value="Bank / Card">Bank / Card</option>
+                    <option value="RapidPass">RapidPass</option>
+                  </select>
+                </div>
+              </div>
+
               <!-- Row 3: Note + Submit Button -->
               <div class="flex flex-col sm:flex-row gap-3">
-                <input type="text" id="tx-note" required placeholder="Note (e.g., Mirpur-10 to Motijheel Metro, Lunch at canteen, Tuition fee)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                <input type="text" id="tx-note" required placeholder="Note (e.g., Mirpur-10 to Motijheel Metro, bKash cash out to Cash, Tuition fee)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
                 <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm shadow-blue-600/20 transition flex items-center justify-center gap-2 shrink-0">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
                   <span>Add Entry</span>
@@ -891,6 +897,14 @@
       { id: 'Freelance / Tuition', label: 'Freelance / Tuition' },
       { id: 'Allowance / Gift', label: 'Allowance / Gift' },
       { id: 'Other Income', label: 'Other Income' }
+    ];
+
+    const WALLETS = [
+      { id: 'Cash', label: 'Cash', badgeClass: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800', accent: 'text-emerald-600 dark:text-emerald-400' },
+      { id: 'bKash', label: 'bKash', badgeClass: 'bg-pink-50 text-pink-700 dark:bg-pink-950/80 dark:text-pink-300 border-pink-200 dark:border-pink-800', accent: 'text-pink-600 dark:text-pink-400' },
+      { id: 'Nagad', label: 'Nagad', badgeClass: 'bg-orange-50 text-orange-700 dark:bg-orange-950/80 dark:text-orange-300 border-orange-200 dark:border-orange-800', accent: 'text-orange-600 dark:text-orange-400' },
+      { id: 'Bank / Card', label: 'Bank / Card', badgeClass: 'bg-blue-50 text-blue-700 dark:bg-blue-950/80 dark:text-blue-300 border-blue-200 dark:border-blue-800', accent: 'text-blue-600 dark:text-blue-400' },
+      { id: 'RapidPass', label: 'RapidPass / MRT', badgeClass: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800', accent: 'text-indigo-600 dark:text-indigo-400' }
     ];
 
     const USERS_DB_KEY = 'takaflow_otp_users_db';
@@ -1639,7 +1653,7 @@
       catSelect.innerHTML = list.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
 
       const filterSelect = document.getElementById('tx-filter-category');
-      const allCats = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES];
+      const allCats = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES, { id: 'Wallet Transfer', label: 'Wallet Transfers' }];
       filterSelect.innerHTML = `<option value="ALL">All Categories</option>` +
         allCats.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
 
@@ -1650,14 +1664,42 @@
       document.getElementById('tx-type').value = type;
       const expBtn = document.getElementById('type-expense-btn');
       const incBtn = document.getElementById('type-income-btn');
+      const trfBtn = document.getElementById('type-transfer-btn');
+      const stdFields = document.getElementById('standard-tx-fields');
+      const trfFields = document.getElementById('transfer-tx-fields');
+      const noteInput = document.getElementById('tx-note');
+
+      const inactiveClass = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
+      expBtn.className = inactiveClass;
+      incBtn.className = inactiveClass;
+      trfBtn.className = inactiveClass;
+
       if (type === 'expense') {
         expBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-sm transition';
-        incBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
-      } else {
+        stdFields.classList.remove('hidden');
+        trfFields.classList.add('hidden');
+        noteInput.placeholder = 'Note (e.g., Mirpur-10 to Motijheel Metro, Lunch at canteen)';
+        populateCategoryDropdowns();
+      } else if (type === 'income') {
         incBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition';
-        expBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
+        stdFields.classList.remove('hidden');
+        trfFields.classList.add('hidden');
+        noteInput.placeholder = 'Note (e.g., Monthly salary, Freelance project, Allowance)';
+        populateCategoryDropdowns();
+      } else {
+        trfBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition';
+        stdFields.classList.add('hidden');
+        trfFields.classList.remove('hidden');
+        noteInput.placeholder = 'Transfer note (e.g., bKash to Nagad, Cash Out to Cash, RapidPass recharge)';
       }
-      populateCategoryDropdowns();
+    };
+
+    window.swapTransferWallets = function () {
+      const fromEl = document.getElementById('tx-from-wallet');
+      const toEl = document.getElementById('tx-to-wallet');
+      const temp = fromEl.value;
+      fromEl.value = toEl.value;
+      toEl.value = temp;
     };
 
     window.handleCategoryChange = function () {
@@ -1687,11 +1729,6 @@
       const type = document.getElementById('tx-type').value;
       const dateStr = document.getElementById('tx-date').value;
       const amount = parseFloat(document.getElementById('tx-amount').value);
-      const category = document.getElementById('tx-category').value;
-      const subtag = (type === 'expense' && category === 'Daily Travel Fare')
-        ? document.getElementById('tx-subtag').value
-        : '';
-      const method = document.getElementById('tx-method').value;
       const note = document.getElementById('tx-note').value.trim();
 
       if (!dateStr || isNaN(amount) || amount <= 0 || !note) return;
@@ -1699,18 +1736,45 @@
       const parsedDate = new Date(dateStr + 'T00:00:00');
       const targetYear = parsedDate.getFullYear();
       const targetMonth = parsedDate.getMonth();
-
       const bucket = ensureMonthBucket(targetYear, targetMonth);
-      bucket.transactions.unshift({
-        id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        type,
-        date: dateStr,
-        amount,
-        category,
-        subtag,
-        method,
-        note
-      });
+
+      if (type === 'transfer') {
+        const fromWallet = document.getElementById('tx-from-wallet').value;
+        const toWallet = document.getElementById('tx-to-wallet').value;
+        if (fromWallet === toWallet) {
+          showToast('Choose two different wallets for a transfer.', 'warning');
+          return;
+        }
+        bucket.transactions.unshift({
+          id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type: 'transfer',
+          date: dateStr,
+          amount,
+          category: 'Wallet Transfer',
+          fromWallet,
+          toWallet,
+          method: `${fromWallet} → ${toWallet}`,
+          subtag: '',
+          note
+        });
+      } else {
+        const category = document.getElementById('tx-category').value;
+        const subtag = (type === 'expense' && category === 'Daily Travel Fare')
+          ? document.getElementById('tx-subtag').value
+          : '';
+        const method = document.getElementById('tx-method').value;
+
+        bucket.transactions.unshift({
+          id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type,
+          date: dateStr,
+          amount,
+          category,
+          subtag,
+          method,
+          note
+        });
+      }
 
       appState.selectedYear = targetYear;
       appState.selectedMonth = targetMonth;
@@ -1721,7 +1785,11 @@
       document.getElementById('tx-note').value = '';
       renderMonthStrip();
       renderMonthlyView();
-      showToast(`Added ${type === 'income' ? '+' : '-'}${formatBDT(amount)} (${category})`);
+      if (type === 'transfer') {
+        showToast(`Transferred ${formatBDT(amount)}`);
+      } else {
+        showToast(`Added ${type === 'income' ? '+' : '-'}${formatBDT(amount)}`);
+      }
     });
 
     window.deleteTransaction = function (txId) {
@@ -1820,7 +1888,10 @@
 
       txs.forEach(t => {
         const amt = Number(t.amount) || 0;
-        if (t.type === 'income') {
+        if (t.type === 'transfer') {
+          // Transfers move funds between wallets without inflating monthly income or expenses
+          return;
+        } else if (t.type === 'income') {
           totalIncome += amt;
           incomeCount++;
         } else {
@@ -1855,12 +1926,69 @@
       document.getElementById('kpi-travel-pct').textContent = `${travelPct}%`;
       document.getElementById('kpi-travel-bar').style.width = `${Math.min(travelPct, 100)}%`;
 
+      renderWalletBalances();
       renderCategoryLimits(bucket, categoryTotals);
       renderTransactions();
       renderSavingsGoals();
       renderTravelModeBreakdown(txs, travelActual);
       renderMonthlyCharts(bucket, categoryTotals);
     }
+
+    function renderWalletBalances() {
+      const balances = {};
+      WALLETS.forEach(w => { balances[w.id] = 0; });
+
+      // Aggregate cumulative balance across all months & years for each wallet
+      Object.values(appState.monthsData || {}).forEach(bucket => {
+        (bucket.transactions || []).forEach(t => {
+          const amt = Number(t.amount) || 0;
+          if (t.type === 'transfer') {
+            if (t.fromWallet && balances.hasOwnProperty(t.fromWallet)) {
+              balances[t.fromWallet] -= amt;
+            }
+            if (t.toWallet && balances.hasOwnProperty(t.toWallet)) {
+              balances[t.toWallet] += amt;
+            }
+          } else if (t.type === 'income') {
+            const wallet = balances.hasOwnProperty(t.method) ? t.method : 'Cash';
+            balances[wallet] += amt;
+          } else {
+            const wallet = balances.hasOwnProperty(t.method) ? t.method : 'Cash';
+            balances[wallet] -= amt;
+          }
+        });
+      });
+
+      const totalLiquidity = Object.values(balances).reduce((sum, v) => sum + v, 0);
+      document.getElementById('total-wallets-balance').textContent = `Total Liquidity: ${formatBDT(totalLiquidity)}`;
+
+      const grid = document.getElementById('wallet-balances-grid');
+      grid.innerHTML = WALLETS.map(w => {
+        const bal = balances[w.id] || 0;
+        const balColor = bal < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white';
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1 mb-1.5">
+              <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${w.badgeClass}">${w.label}</span>
+              <button type="button" onclick="quickStartTransferFrom('${w.id}')" title="Transfer from ${w.label}" class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Transfer →</button>
+            </div>
+            <div class="text-base sm:text-lg font-extrabold font-mono tabular-nums ${balColor}">${formatBDT(bal)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.quickStartTransferFrom = function (fromWalletId) {
+      setTxType('transfer');
+      const fromEl = document.getElementById('tx-from-wallet');
+      const toEl = document.getElementById('tx-to-wallet');
+      fromEl.value = fromWalletId;
+      if (toEl.value === fromWalletId) {
+        const alternative = WALLETS.find(w => w.id !== fromWalletId);
+        if (alternative) toEl.value = alternative.id;
+      }
+      document.getElementById('tx-amount').focus();
+    };
 
     function renderCategoryLimits(bucket, categoryTotals) {
       const container = document.getElementById('category-limits-list');
@@ -1968,9 +2096,20 @@
 
       tbody.innerHTML = filtered.map(t => {
         const isInc = t.type === 'income';
+        const isTrf = t.type === 'transfer';
         const subtagBadge = t.subtag
           ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-medium rounded bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">${t.subtag}</span>`
           : '';
+        const amountClass = isTrf
+          ? 'text-indigo-600 dark:text-indigo-400'
+          : isInc
+          ? 'text-emerald-600 dark:text-emerald-400'
+          : 'text-rose-600 dark:text-rose-400';
+        const amountPrefix = isTrf ? '⇄ ' : isInc ? '+' : '-';
+        const categoryBadge = isTrf
+          ? `<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">${t.fromWallet} → ${t.toWallet}</span>`
+          : `<span class="px-2 py-0.5 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${t.category}</span>`;
+
         return `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
             <td class="py-3 pr-3">
@@ -1978,16 +2117,16 @@
               <div class="text-[11px] text-slate-400 font-mono">${t.date}</div>
             </td>
             <td class="py-3 px-3">
-              <span class="px-2 py-0.5 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${t.category}</span>
+              ${categoryBadge}
             </td>
             <td class="py-3 px-3 hidden sm:table-cell text-xs text-slate-500 dark:text-slate-400">${t.method || 'Cash'}</td>
-            <td class="py-3 pl-3 text-right font-mono font-bold text-xs sm:text-sm ${isInc ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
-              ${isInc ? '+' : '-'}${formatBDT(t.amount)}
+            <td class="py-3 pl-3 text-right font-mono font-bold text-xs sm:text-sm ${amountClass}">
+              ${amountPrefix}${formatBDT(t.amount)}
             </td>
             <td class="py-3 pl-2 text-right whitespace-nowrap">
-              <button type="button" onclick="openEditTxModal('${t.id}')" title="Edit" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/60 transition">
+              ${isTrf ? '' : `<button type="button" onclick="openEditTxModal('${t.id}')" title="Edit" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/60 transition">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-              </button>
+              </button>`}
               <button type="button" onclick="deleteTransaction('${t.id}')" title="Delete" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
               </button>
@@ -2242,7 +2381,9 @@
 
         txs.forEach(t => {
           const amt = Number(t.amount) || 0;
-          if (t.type === 'income') {
+          if (t.type === 'transfer') {
+            return;
+          } else if (t.type === 'income') {
             mInc += amt;
           } else {
             mExp += amt;
