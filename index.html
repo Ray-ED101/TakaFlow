@@ -1100,6 +1100,12 @@
     // =========================================================================
     async function ensureFirebaseAuthSession() {
       if (!firebaseEnabled || !auth) return false;
+      // Wait for Firebase Auth to restore any persisted Google or Anonymous session first
+      if (typeof auth.authStateReady === 'function') {
+        try {
+          await auth.authStateReady();
+        } catch {}
+      }
       if (auth.currentUser) return true;
       try {
         await signInAnonymously(auth);
@@ -1111,12 +1117,16 @@
     }
 
     function getCloudBudgetDocRef(userObj) {
-      // Email/Password users store in public/data/emailWorkspaces/{emailKey} so strict UID rules don't block cross-device login
-      if (userObj.authProvider === 'email' && userObj.email) {
-        return doc(db, 'artifacts', appId, 'public', 'data', 'emailWorkspaces', emailToDocKey(userObj.email));
+      // If signed in with Google (or active Firebase non-anonymous user), use their exact Firebase UID path
+      if (userObj.authProvider === 'google' && auth && auth.currentUser && !auth.currentUser.isAnonymous) {
+        return doc(db, 'artifacts', appId, 'users', auth.currentUser.uid, 'budgetData', 'main');
       }
-      // Google Sign-In users store directly under their verified Firebase Auth UID
-      return doc(db, 'artifacts', appId, 'users', userObj.uid, 'budgetData', 'main');
+      if (userObj.authProvider === 'google' && userObj.uid) {
+        return doc(db, 'artifacts', appId, 'users', userObj.uid, 'budgetData', 'main');
+      }
+      // Email/Password users store in public/data/emailWorkspaces/{emailKey}
+      const key = userObj.email ? emailToDocKey(userObj.email) : userObj.uid;
+      return doc(db, 'artifacts', appId, 'public', 'data', 'emailWorkspaces', key);
     }
 
     function getLocalUsersMap() {
