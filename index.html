@@ -606,92 +606,73 @@
         <button type="button" onclick="handleGuestQuickLogin()" class="liquid-pill w-full py-2.5 px-4 rounded-2xl text-xs font-semibold bg-white/35 dark:bg-slate-800/45 hover:bg-white/60 dark:hover:bg-slate-800/70 text-slate-800 dark:text-slate-200 border border-white/45 dark:border-white/10 transition">
           Quick Start as Guest / Local User (Device Only)
         </button>
+
+        <div class="pt-1 text-center">
+          <button type="button" onclick="toggleFirebaseConfigBox()" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+            ⚙ Configure Firebase API Key for Google & Cloud Sync
+          </button>
+        </div>
+
+        <div id="firebase-config-box" class="hidden liquid-glass-nested p-3.5 rounded-2xl space-y-2.5 text-left">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Firebase Web Config</span>
+            <span id="fb-config-status-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-200">Not Configured</span>
+          </div>
+          <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+            Paste your <code class="font-mono text-blue-600 dark:text-blue-400">firebaseConfig</code> object from Firebase Console → Project Settings → Your Apps so Google Sign-In works across devices:
+          </p>
+          <textarea id="firebase-config-input" rows="4" placeholder='{"apiKey": "AIzaSy...", "authDomain": "your-app.firebaseapp.com", "projectId": "your-app", "appId": "1:123:web:abc"}' class="liquid-input w-full p-2.5 rounded-xl text-[11px] font-mono outline-none"></textarea>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="toggleFirebaseConfigBox()" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 dark:text-slate-300">Close</button>
+            <button type="button" onclick="saveCustomFirebaseConfig()" class="liquid-pill px-3.5 py-1.5 rounded-xl text-[11px] font-bold bg-blue-600 text-white">Save & Connect</button>
+          </div>
+        </div>
       </div>
 
-      <!-- Saved Profiles on Device -->
-      <div id="saved-profiles-section" class="hidden mt-5 pt-4 border-t border-white/35 dark:border-white/10">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Recent Profiles on This Device</p>
+      <!-- Saved Profiles on Device (Quick Switch) -->
+      <div id="saved-profiles-section" class="hidden mt-5 pt-4 border-t border-white/40 dark:border-white/10">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">Recent Profiles on This Device</p>
         <div id="saved-profiles-list" class="space-y-1.5"></div>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- LOCAL BACKUP & DATA IMPORT MODAL                          -->
-  <!-- ========================================================= -->
-  <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/35 backdrop-blur-xl p-4 overflow-y-auto">
-    <div class="liquid-glass-elevated rounded-3xl max-w-md w-full p-6 my-auto">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-400/30">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          </div>
-          <div>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Local Data Backup & Import</h3>
-            <p class="text-xs text-slate-600 dark:text-slate-300">Export or restore <code class="font-mono text-blue-600 dark:text-blue-400">bdt_budget_tracker_data.json</code></p>
-          </div>
-        </div>
-        <button type="button" onclick="closeBackupModal()" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:hover:text-white">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed mb-5">
-        Your data syncs automatically to Firestore when signed in with Google or Email/Password. You can also download a JSON snapshot anytime.
-      </p>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <button type="button" onclick="downloadLocalBackupFile()" class="liquid-pill py-3 px-4 rounded-2xl text-xs font-bold bg-blue-600/90 hover:bg-blue-600 text-white transition flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          <span>Export JSON Backup</span>
-        </button>
-        <label class="liquid-pill py-3 px-4 rounded-2xl text-xs font-bold bg-emerald-600/90 hover:bg-emerald-600 text-white cursor-pointer transition flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-          <span>Import JSON Backup</span>
-          <input type="file" accept=".json" onchange="handleImportLocalFile(event)" class="hidden" />
-        </label>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- EDIT TRANSACTION MODAL                                    -->
-  <!-- ========================================================= -->
+  <!-- Edit Transaction Modal -->
   <div id="edit-tx-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/35 backdrop-blur-xl p-4">
-    <div class="liquid-glass-elevated rounded-3xl max-w-md w-full p-6">
-      <div class="flex items-center justify-between mb-4">
+    <div class="liquid-glass-elevated rounded-[30px] max-w-lg w-full p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-white/40 dark:border-white/10">
         <h3 class="text-lg font-bold text-slate-900 dark:text-white">Edit Transaction</h3>
-        <button type="button" onclick="closeEditTxModal()" class="p-1.5 rounded-xl text-slate-500 hover:text-slate-900 dark:hover:text-white">✕</button>
+        <button onclick="closeEditTxModal()" class="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 text-xl leading-none">&times;</button>
       </div>
-      <form id="edit-tx-form" class="space-y-3.5">
+      <form id="edit-tx-form" class="mt-4 space-y-4">
         <input type="hidden" id="edit-tx-id" />
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Type</label>
-            <select id="edit-tx-type" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm">
-              <option value="expense">Expense</option>
-              <option value="income">Income</option>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Type</label>
+            <select id="edit-tx-type" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm outline-none">
+              <option value="expense">Expense (-৳)</option>
+              <option value="income">Income (+৳)</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Date</label>
-            <input type="date" id="edit-tx-date" required class="liquid-input w-full px-3 py-2 rounded-2xl text-sm" />
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Date</label>
+            <input type="date" id="edit-tx-date" required class="liquid-input w-full px-3 py-2 rounded-2xl text-sm outline-none" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Category</label>
-            <select id="edit-tx-category" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm"></select>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Category</label>
+            <select id="edit-tx-category" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm outline-none"></select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Amount (৳)</label>
-            <input type="number" id="edit-tx-amount" min="1" step="any" required class="liquid-input w-full px-3 py-2 rounded-2xl text-sm font-mono font-bold" />
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Amount (৳ BDT)</label>
+            <input type="number" id="edit-tx-amount" min="1" step="any" required class="liquid-input w-full px-3 py-2 rounded-2xl text-sm font-mono outline-none" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Wallet / Method</label>
-            <select id="edit-tx-method" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Wallet / Method</label>
+            <select id="edit-tx-method" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm outline-none">
               <option value="Cash">Cash</option>
               <option value="bKash">bKash</option>
               <option value="Nagad">Nagad</option>
@@ -700,173 +681,215 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Travel Mode (Optional)</label>
-            <input type="text" id="edit-tx-subtag" placeholder="e.g. Metro / RapidPass" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm" />
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Sub-Tag / Travel Mode</label>
+            <input type="text" id="edit-tx-subtag" placeholder="e.g., Metro, Rickshaw, Bus" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm outline-none" />
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Note</label>
-          <input type="text" id="edit-tx-note" required class="liquid-input w-full px-3 py-2 rounded-2xl text-sm" />
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Description / Note</label>
+          <input type="text" id="edit-tx-note" required class="liquid-input w-full px-3 py-2 rounded-2xl text-sm outline-none" />
         </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeEditTxModal()" class="liquid-pill px-4 py-2 rounded-2xl text-xs font-semibold bg-white/50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">Cancel</button>
-          <button type="submit" class="liquid-pill px-4 py-2 rounded-2xl text-xs font-bold bg-blue-600/90 hover:bg-blue-600 text-white">Save Changes</button>
+        <div class="pt-2 flex justify-end gap-3">
+          <button type="button" onclick="closeEditTxModal()" class="liquid-pill px-4 py-2 rounded-2xl text-sm font-semibold bg-white/50 dark:bg-slate-800/60 text-slate-800 dark:text-slate-200">Cancel</button>
+          <button type="submit" class="liquid-pill px-5 py-2 rounded-2xl text-sm font-semibold bg-blue-600/90 hover:bg-blue-600 text-white">Save Changes</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- SAVINGS GOAL MODAL                                        -->
-  <!-- ========================================================= -->
+  <!-- Add/Edit Savings Goal Modal -->
   <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/35 backdrop-blur-xl p-4">
-    <div class="liquid-glass-elevated rounded-3xl max-w-md w-full p-6">
-      <div class="flex items-center justify-between mb-4">
+    <div class="liquid-glass-elevated rounded-[30px] max-w-md w-full p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-white/40 dark:border-white/10">
         <h3 id="goal-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">New Savings Goal</h3>
-        <button type="button" onclick="closeGoalModal()" class="p-1.5 rounded-xl text-slate-500 hover:text-slate-900 dark:hover:text-white">✕</button>
+        <button onclick="closeGoalModal()" class="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 text-xl leading-none">&times;</button>
       </div>
-      <form id="goal-form" class="space-y-3.5">
+      <form id="goal-form" class="mt-4 space-y-4">
         <input type="hidden" id="goal-id" />
         <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Goal Name</label>
-          <input type="text" id="goal-name" required placeholder="e.g., Emergency Fund, Laptop Upgrade" class="liquid-input w-full px-3.5 py-2 rounded-2xl text-sm" />
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Goal Name</label>
+          <input type="text" id="goal-name" placeholder="e.g., Emergency Fund, Cox's Bazar Trip, New Laptop" required class="liquid-input w-full px-3 py-2 rounded-2xl text-sm outline-none" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Target Amount (৳)</label>
-            <input type="number" id="goal-target" min="1" required placeholder="50000" class="liquid-input w-full px-3.5 py-2 rounded-2xl text-sm font-mono font-bold" />
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Target Amount (৳)</label>
+            <input type="number" id="goal-target" min="100" step="any" placeholder="50000" required class="liquid-input w-full px-3 py-2 rounded-2xl text-sm font-mono outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Already Saved (৳)</label>
-            <input type="number" id="goal-saved" min="0" value="0" required class="liquid-input w-full px-3.5 py-2 rounded-2xl text-sm font-mono font-bold" />
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Saved So Far (৳)</label>
+            <input type="number" id="goal-saved" min="0" step="any" value="0" required class="liquid-input w-full px-3 py-2 rounded-2xl text-sm font-mono outline-none" />
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Milestone Note (Optional)</label>
-          <input type="text" id="goal-note" placeholder="e.g., Target by Dec 2026" class="liquid-input w-full px-3.5 py-2 rounded-2xl text-sm" />
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Target Date / Note</label>
+          <input type="text" id="goal-note" placeholder="e.g., Dec 2026 Milestone" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm outline-none" />
         </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeGoalModal()" class="liquid-pill px-4 py-2 rounded-2xl text-xs font-semibold bg-white/50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">Cancel</button>
-          <button type="submit" class="liquid-pill px-4 py-2 rounded-2xl text-xs font-bold bg-emerald-600/90 hover:bg-emerald-600 text-white">Save Goal</button>
+        <div class="pt-2 flex justify-end gap-3">
+          <button type="button" onclick="closeGoalModal()" class="liquid-pill px-4 py-2 rounded-2xl text-sm font-semibold bg-white/50 dark:bg-slate-800/60 text-slate-800 dark:text-slate-200">Cancel</button>
+          <button type="submit" class="liquid-pill px-5 py-2 rounded-2xl text-sm font-semibold bg-emerald-600/90 hover:bg-emerald-600 text-white">Save Goal</button>
         </div>
       </form>
     </div>
   </div>
 
+  <!-- Backup / Import / Export Modal -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/35 backdrop-blur-xl p-4">
+    <div class="liquid-glass-elevated rounded-[30px] max-w-lg w-full p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-white/40 dark:border-white/10">
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Import / Export JSON Data</h3>
+        <button onclick="closeBackupModal()" class="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 text-xl leading-none">&times;</button>
+      </div>
+      <div class="mt-4 space-y-4">
+        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          Your entries automatically sync to your signed-in account. You can also export a local JSON backup file or import an existing TakaFlow JSON file into this profile.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button onclick="downloadLocalBackupFile()" class="liquid-pill flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-semibold bg-blue-600/90 hover:bg-blue-600 text-white transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span>Export JSON Backup</span>
+          </button>
+          <label class="liquid-pill flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-semibold bg-white/55 dark:bg-slate-800/55 text-slate-900 dark:text-slate-100 border border-white/55 dark:border-white/15 cursor-pointer transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            <span>Import JSON File</span>
+            <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="handleImportLocalFile(event)" />
+          </label>
+        </div>
+      </div>
+      <div class="mt-5 pt-3 border-t border-white/40 dark:border-white/10 flex justify-end">
+        <button onclick="closeBackupModal()" class="liquid-pill px-4 py-2 rounded-2xl text-sm font-semibold bg-white/50 dark:bg-slate-800/60 text-slate-800 dark:text-slate-200">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ========================================================= -->
-  <!-- TOP FLOATING LIQUID GLASS NAVIGATION HEADER               -->
+  <!-- TOP NAVIGATION BAR (FLOATING LIQUID GLASS CAPSULE)        -->
   <!-- ========================================================= -->
-  <header id="main-header" class="sticky top-0 z-30 pt-2 sm:pt-2.5 px-2.5 sm:px-6 lg:px-8 will-change-transform">
-    <div class="liquid-glass max-w-7xl mx-auto rounded-[24px] sm:rounded-[28px] px-3 sm:px-6 py-2 sm:py-3">
+  <header id="main-header" class="sticky top-0 z-30 pt-2 sm:pt-3 px-3 sm:px-6 lg:px-8 will-change-transform">
+    <div class="liquid-glass max-w-7xl mx-auto rounded-[24px] sm:rounded-[28px] px-3.5 sm:px-5 py-2.5 sm:py-3">
       <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-        <!-- Brand Logo -->
+        <!-- Brand Identity -->
         <div class="flex items-center gap-2.5">
-          <svg class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl sm:rounded-2xl shadow-md shadow-blue-600/25 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="64" height="64" rx="16" fill="#1D4ED8"/>
+          <svg class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl shadow-md shadow-blue-600/25 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="tfNavGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#1D4ED8"/>
+                <stop offset="1" stop-color="#4338CA"/>
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="16" fill="url(#tfNavGrad)"/>
             <path d="M12 46C22 52 33 38 44 42C49 44 53 40 55 36" stroke="#34D399" stroke-width="4.5" stroke-linecap="round"/>
             <text x="31" y="42" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="35">৳</text>
           </svg>
           <div>
-            <div class="flex items-center gap-1.5 sm:gap-2">
-              <span class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">TakaFlow</span>
-              <span class="liquid-pill px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-500/15 text-blue-800 dark:text-blue-200 border border-blue-400/40">BDT ৳</span>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">TakaFlow</h1>
+              <span class="liquid-pill px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-blue-500/15 text-blue-800 dark:text-blue-200 border border-blue-400/40">BDT ৳</span>
             </div>
-            <p class="text-[11px] text-slate-600 dark:text-slate-300 hidden sm:block">Personal Monthly Budget & Wallet Tracker</p>
+            <p class="text-xs text-slate-600 dark:text-slate-300 hidden sm:block">Personal Monthly Budget & Travel Tracker</p>
           </div>
         </div>
 
-        <!-- Center View Switcher + Year Selector -->
-        <div class="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 w-full sm:w-auto">
-          <div class="liquid-glass-nested flex p-0.5 sm:p-1 rounded-xl sm:rounded-2xl flex-1 sm:flex-initial">
-            <button type="button" id="tab-monthly-btn" onclick="switchView('monthly')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap transition flex items-center justify-center gap-1.5 bg-white/85 dark:bg-slate-800/85 text-blue-600 dark:text-blue-400 shadow-sm">
-              Monthly View
+        <!-- View Mode Switcher & Year Selector -->
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
+          <div class="liquid-glass-nested flex items-center p-1 rounded-xl sm:rounded-2xl flex-1 sm:flex-initial">
+            <button id="tab-monthly-btn" onclick="switchView('monthly')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap transition flex items-center justify-center gap-1.5 bg-white/85 dark:bg-slate-800/85 text-blue-600 dark:text-blue-400 shadow-sm">
+              <span>Monthly View</span>
             </button>
-            <button type="button" id="tab-backlog-btn" onclick="switchView('backlog')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap transition flex items-center justify-center gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white">
-              All Months Backlog
+            <button id="tab-backlog-btn" onclick="switchView('backlog')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap transition flex items-center justify-center gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white">
+              <span>All Months Backlog</span>
             </button>
           </div>
 
-          <select id="year-selector" aria-label="Select Year" class="liquid-input px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold outline-none shrink-0">
+          <select id="year-selector" aria-label="Select Year" class="liquid-pill px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold bg-white/50 dark:bg-slate-800/50 border border-white/50 dark:border-white/15 text-slate-900 dark:text-slate-100 outline-none cursor-pointer shrink-0">
             <option value="2025">2025</option>
             <option value="2026" selected>2026</option>
             <option value="2027">2027</option>
+            <option value="2028">2028</option>
           </select>
         </div>
 
-        <!-- Right Controls: Cloud Resync + Status, Local Backup/Import, Theme Toggle & User Profile Menu -->
-        <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto min-w-0">
-          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button type="button" id="cloud-sync-btn" onclick="resyncFromCloud()" title="Live Cloud Sync Status — Click to force pull from Firestore" class="liquid-pill px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-200 border border-emerald-400/40 transition flex items-center gap-1.5">
+        <!-- Right Controls: Live Sync Status, Import/Export, Legacy Toggle, Theme & User Profile -->
+        <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="cloud-sync-btn" onclick="resyncFromCloud()" title="Sync Status — Click to force refresh from Cloud" class="liquid-pill px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-200 border border-emerald-400/40 transition flex items-center gap-1.5 shrink-0">
               <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-              <svg id="cloud-sync-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-              <span id="cloud-sync-label" class="hidden sm:inline">Synced</span>
+              <span id="cloud-sync-label" class="hidden md:inline">Synced</span>
+              <svg id="cloud-sync-icon" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             </button>
 
-            <button type="button" onclick="openBackupModal()" class="liquid-pill px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-semibold bg-blue-500/15 hover:bg-blue-500/25 text-blue-800 dark:text-blue-200 border border-blue-400/40 transition flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+            <button onclick="openBackupModal()" title="Import or Export JSON Data" class="liquid-pill px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-semibold bg-blue-500/15 hover:bg-blue-500/25 text-blue-800 dark:text-blue-200 border border-blue-400/40 transition flex items-center gap-1.5 shrink-0">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
               <span class="hidden md:inline">Import / Export</span>
             </button>
 
-            <button type="button" id="legacy-theme-toggle" onclick="toggleLegacyTheme()" title="Switch between Liquid Glass and Classic Legacy Theme" class="liquid-pill px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-semibold bg-white/45 dark:bg-slate-800/45 text-slate-700 dark:text-slate-200 border border-white/50 dark:border-white/15 hover:bg-white/75 dark:hover:bg-slate-800/75 transition flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>
+            <button id="legacy-theme-toggle" onclick="toggleLegacyTheme()" title="Switch to Classic Plain Legacy Theme" class="liquid-pill px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-semibold bg-white/45 dark:bg-slate-800/45 text-slate-700 dark:text-slate-200 border border-white/50 dark:border-white/15 hover:bg-white/75 dark:hover:bg-slate-800/75 transition flex items-center gap-1.5 shrink-0">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>
               <span id="legacy-theme-label" class="hidden sm:inline">Legacy</span>
             </button>
 
-            <button type="button" id="theme-toggle" title="Toggle Dark Mode" class="liquid-pill p-1.5 sm:p-2 rounded-xl sm:rounded-2xl bg-white/45 dark:bg-slate-800/45 text-slate-700 dark:text-slate-200 border border-white/50 dark:border-white/15 hover:bg-white/75 dark:hover:bg-slate-800/75 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            <button id="theme-toggle" aria-label="Toggle Dark Mode" class="liquid-pill p-1.5 sm:p-2 rounded-xl sm:rounded-2xl bg-white/45 dark:bg-slate-800/45 text-slate-700 dark:text-slate-200 border border-white/50 dark:border-white/15 hover:bg-white/75 dark:hover:bg-slate-800/75 transition shrink-0">
+              <svg id="theme-icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+              <svg id="theme-icon-moon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
             </button>
           </div>
 
-          <!-- User Profile & Liquid Glass Menu -->
-          <div class="relative min-w-0 flex-1 sm:flex-initial max-w-[165px] sm:max-w-none">
-            <button type="button" id="user-menu-btn" onclick="toggleUserMenu()" class="liquid-pill w-full flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 pl-1.5 pr-2.5 sm:pr-3 py-1 rounded-xl sm:rounded-2xl bg-white/50 dark:bg-slate-800/55 border border-white/55 dark:border-white/15 hover:bg-white/80 dark:hover:bg-slate-800/80 transition min-w-0">
-              <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                <span id="user-avatar-initial" class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">U</span>
-                <img id="user-avatar-img" src="" alt="Avatar" class="hidden w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl object-cover shrink-0" />
-                <span id="user-display-name" class="text-xs font-bold text-slate-900 dark:text-white truncate">User</span>
-              </div>
-              <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          <!-- Active User Profile Dropdown -->
+          <div class="relative min-w-0">
+            <button id="user-menu-btn" onclick="toggleUserMenu()" class="liquid-pill flex items-center gap-1.5 sm:gap-2 pl-1.5 sm:pl-2 pr-2.5 sm:pr-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-white/45 dark:bg-slate-800/45 border border-white/50 dark:border-white/15 hover:bg-white/75 dark:hover:bg-slate-800/75 transition max-w-[145px] sm:max-w-[190px]">
+              <img id="user-avatar-img" src="" alt="User" class="hidden w-6 h-6 rounded-full object-cover shrink-0" />
+              <span id="user-avatar-initial" class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">U</span>
+              <span id="user-display-name" class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">User</span>
+              <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </button>
 
-            <div id="user-dropdown-menu" class="liquid-glass-elevated hidden absolute right-0 mt-2 w-64 max-w-[calc(100vw-2.5rem)] rounded-3xl p-3.5 z-40">
-              <div class="px-2.5 py-2 border-b border-white/35 dark:border-white/10 mb-2.5">
-                <p id="menu-user-name" class="text-xs font-bold text-slate-900 dark:text-white truncate">Verified User</p>
-                <p id="menu-user-email" class="text-[11px] text-slate-600 dark:text-slate-300 truncate"></p>
-                <p id="menu-user-uid" class="text-[10px] font-mono text-slate-500 truncate mt-0.5"></p>
+            <div id="user-dropdown-menu" class="liquid-glass-elevated hidden absolute right-0 mt-2.5 w-72 rounded-3xl py-2.5 z-40">
+              <div class="px-4 py-2.5 border-b border-white/40 dark:border-white/10">
+                <p id="menu-user-name" class="text-xs font-extrabold text-slate-900 dark:text-white truncate">Signed In User</p>
+                <p id="menu-user-email" class="text-[11px] text-slate-600 dark:text-slate-300 truncate">user@example.com</p>
+                <p id="menu-user-uid" class="text-[10px] font-mono text-slate-500 mt-0.5 truncate">UID: ---</p>
               </div>
 
-              <!-- Apple Liquid Glass Clear <-> Solid Control -->
-              <div class="liquid-glass-nested p-2.5 rounded-2xl mb-2.5">
-                <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1.5">
-                  <span>Clear</span>
+              <!-- Apple Liquid Glass Clear <-> Solid Opacity Slider -->
+              <div class="px-4 py-3 border-b border-white/40 dark:border-white/10">
+                <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-2">
+                  <span class="flex items-center gap-1 opacity-75">Clear</span>
                   <span class="text-[10px] uppercase tracking-wider text-blue-600 dark:text-blue-400">Liquid Glass</span>
-                  <span>Solid</span>
+                  <span class="flex items-center gap-1">Solid</span>
                 </div>
-                <input type="range" id="liquid-glass-slider" min="0" max="100" value="18" oninput="updateLiquidGlassTint(this.value)" class="apple-glass-slider w-full" />
+                <input id="liquid-glass-slider" type="range" min="6" max="100" value="18" oninput="updateLiquidGlassTint(this.value)" class="apple-glass-slider w-full" aria-label="Liquid Glass Clear to Solid Slider" />
               </div>
 
-              <!-- Time-of-Day Dynamic Sky Selector -->
-              <div class="liquid-glass-nested p-2.5 rounded-2xl mb-2.5">
-                <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-                  <span>Ambient Sky</span>
-                  <span id="tod-active-badge" class="text-blue-600 dark:text-blue-400">Auto</span>
+              <!-- Dynamic Time-of-Day Ambient Sky Selector -->
+              <div class="px-4 py-3 border-b border-white/40 dark:border-white/10">
+                <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-2">
+                  <span class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Ambient Sky</span>
+                  <span id="tod-active-badge" class="text-[10px] font-bold text-blue-600 dark:text-blue-400">Auto</span>
                 </div>
-                <div class="grid grid-cols-5 gap-1">
+                <div class="liquid-glass-nested grid grid-cols-5 p-1 rounded-xl gap-0.5">
                   <button type="button" onclick="setTimeOfDayMode('auto')" data-tod-btn="auto" class="py-1 rounded-lg text-[10px] font-bold bg-blue-600 text-white transition">Auto</button>
-                  <button type="button" onclick="setTimeOfDayMode('dawn')" data-tod-btn="dawn" class="py-1 rounded-lg text-[10px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-white/40 dark:hover:bg-white/10 transition">Dawn</button>
-                  <button type="button" onclick="setTimeOfDayMode('day')" data-tod-btn="day" class="py-1 rounded-lg text-[10px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-white/40 dark:hover:bg-white/10 transition">Day</button>
-                  <button type="button" onclick="setTimeOfDayMode('sunset')" data-tod-btn="sunset" class="py-1 rounded-lg text-[10px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-white/40 dark:hover:bg-white/10 transition">Dusk</button>
-                  <button type="button" onclick="setTimeOfDayMode('night')" data-tod-btn="night" class="py-1 rounded-lg text-[10px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-white/40 dark:hover:bg-white/10 transition">Night</button>
+                  <button type="button" onclick="setTimeOfDayMode('dawn')" data-tod-btn="dawn" class="py-1 rounded-lg text-[10px] font-semibold text-slate-700 dark:text-slate-300 transition">Dawn</button>
+                  <button type="button" onclick="setTimeOfDayMode('day')" data-tod-btn="day" class="py-1 rounded-lg text-[10px] font-semibold text-slate-700 dark:text-slate-300 transition">Day</button>
+                  <button type="button" onclick="setTimeOfDayMode('sunset')" data-tod-btn="sunset" class="py-1 rounded-lg text-[10px] font-semibold text-slate-700 dark:text-slate-300 transition">Dusk</button>
+                  <button type="button" onclick="setTimeOfDayMode('night')" data-tod-btn="night" class="py-1 rounded-lg text-[10px] font-semibold text-slate-700 dark:text-slate-300 transition">Night</button>
                 </div>
               </div>
 
-              <div class="space-y-1">
-                <button type="button" onclick="closeUserMenu(); resyncFromCloud();" class="w-full text-left px-3 py-2 rounded-2xl text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 transition">Resync Data from Cloud</button>
-                <button type="button" onclick="closeUserMenu(); exportMonthCSV();" class="w-full text-left px-3 py-2 rounded-2xl text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-white/50 dark:hover:bg-white/10 transition">Export Current Month CSV</button>
-                <button type="button" onclick="closeUserMenu(); copyLimitsFromPreviousMonth();" class="w-full text-left px-3 py-2 rounded-2xl text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-white/50 dark:hover:bg-white/10 transition">Copy Prev Month Caps</button>
-                <button type="button" onclick="closeUserMenu(); confirmResetToZero();" class="w-full text-left px-3 py-2 rounded-2xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 transition">Reset All Data to ৳0</button>
-                <button type="button" onclick="closeUserMenu(); handleSignOut();" class="w-full text-left px-3 py-2 rounded-2xl text-xs font-bold text-slate-900 dark:text-white bg-white/55 dark:bg-slate-800/65 hover:bg-white/85 dark:hover:bg-slate-800 transition mt-1">Sign Out / Switch User</button>
-              </div>
+              <button onclick="closeUserMenu(); resyncFromCloud();" class="w-full text-left px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-white/40 dark:hover:bg-white/10 transition">
+                Resync Data from Cloud
+              </button>
+              <button onclick="closeUserMenu(); exportMonthCSV();" class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-white/40 dark:hover:bg-white/10 transition">
+                Export Current Month CSV
+              </button>
+              <button onclick="closeUserMenu(); copyLimitsFromPreviousMonth();" class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-white/40 dark:hover:bg-white/10 transition">
+                Copy Prev Month Caps
+              </button>
+              <button onclick="closeUserMenu(); confirmResetToZero();" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 transition">
+                Reset All Data to ৳0
+              </button>
+              <div class="my-1 border-t border-white/40 dark:border-white/10"></div>
+              <button onclick="closeUserMenu(); handleSignOut();" class="w-full text-left px-4 py-2 text-xs font-bold text-slate-900 dark:text-white hover:bg-white/40 dark:hover:bg-white/10 transition">
+                Sign Out / Switch User
+              </button>
             </div>
           </div>
         </div>
@@ -1297,42 +1320,6 @@
     // =========================================================================
     // FIREBASE & EMAILJS CONFIGURATION
     // =========================================================================
-    const EMAILJS_PUBLIC_KEY = 'YOUR_EMAILJS_PUBLIC_KEY';
-    const EMAILJS_SERVICE_ID = '';
-    const EMAILJS_TEMPLATE_ID = '';
-    if (window.emailjs && EMAILJS_PUBLIC_KEY && EMAILJS_PUBLIC_KEY !== 'YOUR_EMAILJS_PUBLIC_KEY') {
-      try { window.emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); } catch {}
-    }
-
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'takaflow-bd';
-    let firebaseEnabled = false;
-    let auth = null;
-    let db = null;
-    let googleProvider = null;
-
-    try {
-      const firebaseConfig = typeof __firebase_config !== 'undefined'
-        ? JSON.parse(__firebase_config)
-        : {
-            apiKey: "AIzaSyDemoKey-ReplaceWithYourFirebaseConfig",
-            authDomain: "takaflow-bd.firebaseapp.com",
-            projectId: "takaflow-bd",
-            storageBucket: "takaflow-bd.firebasestorage.app",
-            messagingSenderId: "100000000000",
-            appId: "1:100000000000:web:takaflowbd"
-          };
-      const fbApp = initializeApp(firebaseConfig);
-      auth = getAuth(fbApp);
-      db = getFirestore(fbApp);
-      googleProvider = new GoogleAuthProvider();
-      firebaseEnabled = true;
-    } catch (err) {
-      console.warn('Firebase initialization skipped (running in local mode):', err);
-    }
-
-    // =========================================================================
-    // CORE CONSTANTS, CATEGORIES, WALLETS & APPLICATION STATE
-    // =========================================================================
     const MONTHS = [
       'January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December'
@@ -1340,62 +1327,60 @@
 
     const EXPENSE_CATEGORIES = [
       { id: 'daily_travel', name: 'Daily Travel Fare', defaultLimit: 5000, color: '#2563eb' },
-      { id: 'food_dining', name: 'Food & Daily Meals', defaultLimit: 8000, color: '#f59e0b' },
-      { id: 'bills_utilities', name: 'Bills & Connectivity', defaultLimit: 4000, color: '#8b5cf6' },
-      { id: 'housing_rent', name: 'Housing & Rent', defaultLimit: 12000, color: '#ec4899' },
-      { id: 'health_medical', name: 'Health & Medical', defaultLimit: 2500, color: '#10b981' },
-      { id: 'personal_lifestyle', name: 'Personal & Shopping', defaultLimit: 4000, color: '#06b6d4' },
-      { id: 'education_books', name: 'Education & Courses', defaultLimit: 2500, color: '#6366f1' }
+      { id: 'food_dining', name: 'Food & Daily Meals', defaultLimit: 8000, color: '#10b981' },
+      { id: 'bills_utilities', name: 'Bills & Connectivity', defaultLimit: 4000, color: '#f59e0b' },
+      { id: 'rent_housing', name: 'Rent & Household', defaultLimit: 12000, color: '#8b5cf6' },
+      { id: 'personal_shopping', name: 'Personal & Shopping', defaultLimit: 4000, color: '#ec4899' },
+      { id: 'health_education', name: 'Health & Education', defaultLimit: 3000, color: '#06b6d4' },
+      { id: 'other_expense', name: 'Miscellaneous & Other', defaultLimit: 2000, color: '#64748b' }
     ];
 
     const INCOME_CATEGORIES = [
       { id: 'salary_allowance', name: 'Salary / Allowance', color: '#10b981' },
-      { id: 'freelance_tuition', name: 'Freelance / Tuition', color: '#059669' },
-      { id: 'gift_bonus', name: 'Gift / Bonus / Refund', color: '#34d399' }
+      { id: 'freelance_tuition', name: 'Freelance / Tuition', color: '#0ea5e9' },
+      { id: 'bonus_gift', name: 'Bonus / Eid Salami / Gift', color: '#8b5cf6' },
+      { id: 'other_income', name: 'Other Income', color: '#14b8a6' }
     ];
 
-    const ALL_CATEGORIES_MAP = {
-      wallet_transfer: { id: 'wallet_transfer', name: 'Wallet Transfer', color: '#6366f1' }
-    };
-    EXPENSE_CATEGORIES.forEach(c => { ALL_CATEGORIES_MAP[c.id] = c; });
-    INCOME_CATEGORIES.forEach(c => { ALL_CATEGORIES_MAP[c.id] = c; });
-
-    function normalizeCategoryId(rawCat, type = 'expense') {
-      const val = String(rawCat || '').trim().toLowerCase();
-      if (type === 'transfer' || val === 'wallet_transfer' || val === 'transfer') return 'wallet_transfer';
-      if (ALL_CATEGORIES_MAP[val]) return val;
-
-      if (type === 'income') {
-        if (val.includes('freelance') || val.includes('tuition')) return 'freelance_tuition';
-        if (val.includes('gift') || val.includes('bonus') || val.includes('refund')) return 'gift_bonus';
-        return 'salary_allowance';
-      }
-
-      if (val.includes('travel') || val.includes('commute') || val.includes('fare') || val.includes('transport') || val.includes('metro') || val.includes('bus') || val.includes('rickshaw')) return 'daily_travel';
-      if (val.includes('food') || val.includes('meal') || val.includes('dining') || val.includes('grocer') || val.includes('snack')) return 'food_dining';
-      if (val.includes('bill') || val.includes('utilit') || val.includes('internet') || val.includes('mobile') || val.includes('electric')) return 'bills_utilities';
-      if (val.includes('rent') || val.includes('hous') || val.includes('home')) return 'housing_rent';
-      if (val.includes('health') || val.includes('medic') || val.includes('doctor') || val.includes('pharmac')) return 'health_medical';
-      if (val.includes('edu') || val.includes('book') || val.includes('course') || val.includes('study')) return 'education_books';
-      return 'personal_lifestyle';
-    }
+    const ALL_CATEGORIES_MAP = {};
+    [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES].forEach(c => { ALL_CATEGORIES_MAP[c.id] = c; });
+    ALL_CATEGORIES_MAP['wallet_transfer'] = { id: 'wallet_transfer', name: 'Wallet Transfer', color: '#6366f1' };
 
     const WALLETS = [
       { id: 'Cash', label: 'Cash', color: '#10b981', textCol: 'text-emerald-700 dark:text-emerald-300', badgeBg: 'legacy-wallet-cash' },
       { id: 'bKash', label: 'bKash', color: '#e11d48', textCol: 'text-rose-700 dark:text-rose-300', badgeBg: 'legacy-wallet-bkash' },
       { id: 'Nagad', label: 'Nagad', color: '#f97316', textCol: 'text-orange-700 dark:text-orange-300', badgeBg: 'legacy-wallet-nagad' },
       { id: 'Bank / Card', label: 'Bank / Card', color: '#2563eb', textCol: 'text-blue-700 dark:text-blue-300', badgeBg: 'legacy-wallet-bank' },
-      { id: 'RapidPass', label: 'RapidPass', color: '#06b6d4', textCol: 'text-cyan-700 dark:text-cyan-300', badgeBg: 'legacy-wallet-rapid' }
+      { id: 'RapidPass', label: 'RapidPass', color: '#8b5cf6', textCol: 'text-violet-700 dark:text-violet-300', badgeBg: 'legacy-wallet-rapid' }
     ];
+
+    function normalizeCategoryId(rawCat, type = 'expense') {
+      if (!rawCat) return type === 'income' ? 'salary_allowance' : 'other_expense';
+      if (rawCat === 'wallet_transfer') return 'wallet_transfer';
+      if (ALL_CATEGORIES_MAP[rawCat]) return rawCat;
+      const lower = String(rawCat).toLowerCase();
+      if (lower.includes('travel') || lower.includes('fare') || lower.includes('commute')) return 'daily_travel';
+      if (lower.includes('food') || lower.includes('meal') || lower.includes('grocer')) return 'food_dining';
+      if (lower.includes('bill') || lower.includes('utilit') || lower.includes('net')) return 'bills_utilities';
+      if (lower.includes('rent') || lower.includes('house')) return 'rent_housing';
+      if (lower.includes('shop') || lower.includes('personal')) return 'personal_shopping';
+      if (lower.includes('health') || lower.includes('edu')) return 'health_education';
+      if (type === 'income') {
+        if (lower.includes('freelance') || lower.includes('tuition')) return 'freelance_tuition';
+        if (lower.includes('bonus') || lower.includes('gift')) return 'bonus_gift';
+        return 'salary_allowance';
+      }
+      return 'other_expense';
+    }
 
     const appState = {
       activeView: 'monthly',
-      selectedYear: new Date().getFullYear(),
-      selectedMonthIndex: new Date().getMonth(),
-      showAllTransactions: false,
+      selectedYear: 2026,
+      selectedMonthIndex: 11,
       transactions: [],
       monthlyLimits: {},
-      savingsGoals: []
+      savingsGoals: [],
+      showAllTransactions: false
     };
 
     let currentUser = null;
@@ -1405,72 +1390,178 @@
     let activeCloudUnsubscribe = null;
     let isApplyingRemoteSnapshot = false;
 
+    const EMAILJS_PUBLIC_KEY = 'YOUR_EMAILJS_PUBLIC_KEY';
+    const EMAILJS_SERVICE_ID = '';
+    const EMAILJS_TEMPLATE_ID = '';
+    if (window.emailjs && EMAILJS_PUBLIC_KEY && EMAILJS_PUBLIC_KEY !== 'YOUR_EMAILJS_PUBLIC_KEY') {
+      try { window.emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); } catch {}
+    }
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'takaflow-bd';
+    let firebaseEnabled = false;
+    let firebaseConfigValid = false;
+    let auth = null;
+    let db = null;
+    let googleProvider = null;
+
+    function resolveFirebaseConfig() {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          const parsed = JSON.parse(__firebase_config);
+          if (parsed && parsed.apiKey && !String(parsed.apiKey).includes('DemoKey')) {
+            return parsed;
+          }
+        } catch {}
+      }
+      try {
+        const stored = localStorage.getItem('takaflow_custom_firebase_config');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (parsed && parsed.apiKey && !String(parsed.apiKey).includes('DemoKey')) {
+            return parsed;
+          }
+        }
+      } catch {}
+      return null;
+    }
+
+    function initFirebaseClient(cfg) {
+      if (!cfg || !cfg.apiKey || String(cfg.apiKey).includes('DemoKey')) {
+        firebaseEnabled = false;
+        firebaseConfigValid = false;
+        return false;
+      }
+      try {
+        const fbApp = initializeApp(cfg, 'takaflow_' + Date.now());
+        auth = getAuth(fbApp);
+        db = getFirestore(fbApp);
+        googleProvider = new GoogleAuthProvider();
+        firebaseEnabled = true;
+        firebaseConfigValid = true;
+        return true;
+      } catch (err) {
+        console.warn('Firebase initialization error:', err);
+        firebaseEnabled = false;
+        firebaseConfigValid = false;
+        return false;
+      }
+    }
+
+    initFirebaseClient(resolveFirebaseConfig());
+
+    window.toggleFirebaseConfigBox = function () {
+      const box = document.getElementById('firebase-config-box');
+      if (!box) return;
+      box.classList.toggle('hidden');
+      const badge = document.getElementById('fb-config-status-badge');
+      const input = document.getElementById('firebase-config-input');
+      const currentCfg = resolveFirebaseConfig();
+      if (badge) {
+        badge.textContent = firebaseConfigValid ? 'Connected' : 'API Key Needed';
+        badge.className = firebaseConfigValid
+          ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
+          : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-200';
+      }
+      if (input && currentCfg && !input.value) {
+        input.value = JSON.stringify(currentCfg, null, 2);
+      }
+    };
+
+    window.saveCustomFirebaseConfig = function () {
+      const raw = (document.getElementById('firebase-config-input').value || '').trim();
+      if (!raw) {
+        showAuthError('Please paste your Firebase config JSON or JS object.');
+        return;
+      }
+      try {
+        // Support both strict JSON and pasted JS object literal from Firebase Console
+        let cleaned = raw
+          .replace(/^[^{]*\{/, '{')
+          .replace(/\}[^}]*$/, '}')
+          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/'/g, '"')
+          .replace(/,\s*}/g, '}');
+        const parsed = JSON.parse(cleaned);
+        if (!parsed.apiKey || !parsed.authDomain || !parsed.projectId) {
+          throw new Error('Config must include apiKey, authDomain, and projectId.');
+        }
+        localStorage.setItem('takaflow_custom_firebase_config', JSON.stringify(parsed));
+        if (initFirebaseClient(parsed)) {
+          showAuthError('');
+          document.getElementById('firebase-config-box').classList.add('hidden');
+          showToast('Firebase connected! You can now sign in with Google.');
+        } else {
+          showAuthError('Could not initialize Firebase with that config.');
+        }
+      } catch (err) {
+        showAuthError('Invalid Firebase config format. Paste the { apiKey: "...", authDomain: "...", projectId: "..." } block from Firebase Console.');
+      }
+    };
+
     // =========================================================================
-    // INTERACTIVE LIQUID SPECULAR SHEEN & CLEAR <-> SOLID SLIDER
+    // APPLE LIQUID GLASS TINT CONTROLLER & DYNAMIC TIME-OF-DAY SKY
     // =========================================================================
-    let activeGlassCard = null;
+    window.updateLiquidGlassTint = function (val) {
+      const num = Math.max(6, Math.min(100, Number(val) || 18));
+      const tint = (num / 100).toFixed(2);
+      const blur = Math.round(4 + (num / 100) * 18);
+      document.documentElement.style.setProperty('--lg-tint', tint);
+      document.documentElement.style.setProperty('--lg-blur', `${blur}px`);
+      localStorage.setItem('takaflow_glass_tint', String(num));
+    };
+
+    // Single-card cursor specular sheen tracker (clears previous card immediately)
+    let activeHoveredGlass = null;
     document.addEventListener('pointermove', (e) => {
       const card = e.target.closest('.liquid-glass');
-      if (activeGlassCard && activeGlassCard !== card) {
-        activeGlassCard.style.setProperty('--gl-opacity', '0');
-        activeGlassCard = null;
+      if (activeHoveredGlass && activeHoveredGlass !== card) {
+        activeHoveredGlass.style.setProperty('--gl-opacity', '0');
+        activeHoveredGlass = null;
       }
       if (card) {
         const rect = card.getBoundingClientRect();
-        card.style.setProperty('--gx', `${e.clientX - rect.left}px`);
-        card.style.setProperty('--gy', `${e.clientY - rect.top}px`);
+        card.style.setProperty('--gx', `${(e.clientX - rect.left).toFixed(1)}px`);
+        card.style.setProperty('--gy', `${(e.clientY - rect.top).toFixed(1)}px`);
         card.style.setProperty('--gl-opacity', '1');
-        activeGlassCard = card;
+        activeHoveredGlass = card;
       }
     }, { passive: true });
 
     document.addEventListener('pointerleave', () => {
-      if (activeGlassCard) {
-        activeGlassCard.style.setProperty('--gl-opacity', '0');
-        activeGlassCard = null;
+      if (activeHoveredGlass) {
+        activeHoveredGlass.style.setProperty('--gl-opacity', '0');
+        activeHoveredGlass = null;
       }
     });
 
-    window.updateLiquidGlassTint = function (sliderVal) {
-      const ratio = Math.max(0, Math.min(100, Number(sliderVal) || 0)) / 100;
-      const tint = (0.06 + ratio * 0.94).toFixed(3);
-      const blur = (4 + ratio * 24).toFixed(1) + 'px';
-      document.documentElement.style.setProperty('--lg-tint', tint);
-      document.documentElement.style.setProperty('--lg-blur', blur);
-      localStorage.setItem('takaflow_glass_tint', String(sliderVal));
-    };
-
-    // =========================================================================
-    // TIME-OF-DAY DYNAMIC BACKGROUND ENGINE
-    // =========================================================================
     const TOD_ORB_PALETTES = {
       dawn: {
         label: 'Dawn',
-        skyDark: 'linear-gradient(145deg, #1e1326 0%, #2d1b36 48%, #3b1e2b 100%)',
-        skyLight: 'linear-gradient(145deg, #ffedd5 0%, #fce7f3 52%, #e0f2fe 100%)',
-        dark: ['rgba(251, 146, 60, 0.45)', 'rgba(244, 114, 182, 0.38)', 'rgba(56, 189, 248, 0.28)'],
-        light: ['rgba(253, 186, 116, 0.78)', 'rgba(244, 114, 182, 0.50)', 'rgba(125, 211, 252, 0.55)']
+        skyLight: 'linear-gradient(145deg, #fde68a 0%, #fbcfe8 48%, #dbeafe 100%)',
+        skyDark: 'linear-gradient(145deg, #27172a 0%, #1e1b38 52%, #0f172a 100%)',
+        light: ['rgba(251, 191, 36, 0.55)', 'rgba(244, 114, 182, 0.45)', 'rgba(147, 197, 253, 0.55)'],
+        dark: ['rgba(245, 158, 11, 0.30)', 'rgba(236, 72, 153, 0.25)', 'rgba(99, 102, 241, 0.28)']
       },
       day: {
-        label: 'Daylight',
-        skyDark: 'linear-gradient(145deg, #082032 0%, #0c3547 50%, #0a2e38 100%)',
-        skyLight: 'linear-gradient(145deg, #bae6fd 0%, #e0f2fe 52%, #dcfce7 100%)',
-        dark: ['rgba(56, 189, 248, 0.48)', 'rgba(14, 165, 233, 0.38)', 'rgba(52, 211, 153, 0.32)'],
-        light: ['rgba(56, 189, 248, 0.55)', 'rgba(52, 211, 153, 0.45)', 'rgba(96, 165, 250, 0.45)']
+        label: 'Day',
+        skyLight: 'linear-gradient(145deg, #bae6fd 0%, #e0f2fe 50%, #dcfce7 100%)',
+        skyDark: 'linear-gradient(145deg, #0c243c 0%, #0f2942 52%, #0b192c 100%)',
+        light: ['rgba(56, 189, 248, 0.52)', 'rgba(147, 197, 253, 0.55)', 'rgba(52, 211, 153, 0.35)'],
+        dark: ['rgba(14, 165, 233, 0.32)', 'rgba(59, 130, 246, 0.28)', 'rgba(16, 185, 129, 0.22)']
       },
       sunset: {
-        label: 'Golden Dusk',
-        skyDark: 'linear-gradient(145deg, #1f1024 0%, #33142c 50%, #1c1433 100%)',
-        skyLight: 'linear-gradient(145deg, #fed7aa 0%, #fecdd3 52%, #ddd6fe 100%)',
-        dark: ['rgba(249, 115, 22, 0.48)', 'rgba(225, 29, 72, 0.40)', 'rgba(139, 92, 246, 0.34)'],
-        light: ['rgba(251, 146, 60, 0.65)', 'rgba(244, 63, 94, 0.45)', 'rgba(167, 139, 250, 0.50)']
+        label: 'Dusk',
+        skyLight: 'linear-gradient(145deg, #fed7aa 0%, #fecdd3 48%, #e9d5ff 100%)',
+        skyDark: 'linear-gradient(145deg, #2d1424 0%, #1f1635 52%, #0f172a 100%)',
+        light: ['rgba(249, 115, 22, 0.52)', 'rgba(244, 63, 94, 0.42)', 'rgba(168, 85, 247, 0.42)'],
+        dark: ['rgba(234, 88, 12, 0.32)', 'rgba(225, 29, 72, 0.26)', 'rgba(139, 92, 246, 0.28)']
       },
       night: {
         label: 'Night',
-        skyDark: 'linear-gradient(145deg, #090d16 0%, #0f172a 55%, #0b132b 100%)',
-        skyLight: 'linear-gradient(145deg, #dbeafe 0%, #e2e8f0 55%, #e0e7ff 100%)',
-        dark: ['rgba(59, 130, 246, 0.36)', 'rgba(129, 140, 248, 0.30)', 'rgba(45, 212, 191, 0.20)'],
-        light: ['rgba(147, 197, 253, 0.68)', 'rgba(199, 210, 254, 0.65)', 'rgba(167, 243, 208, 0.38)']
+        skyLight: 'linear-gradient(145deg, #dbeafe 0%, #e2e8f0 55%, #cbd5e1 100%)',
+        skyDark: 'linear-gradient(145deg, #070b14 0%, #0f172a 55%, #0b132b 100%)',
+        light: ['rgba(147, 197, 253, 0.65)', 'rgba(199, 210, 254, 0.65)', 'rgba(167, 243, 208, 0.35)'],
+        dark: ['rgba(59, 130, 246, 0.34)', 'rgba(129, 140, 248, 0.28)', 'rgba(45, 212, 191, 0.18)']
       }
     };
 
@@ -2117,8 +2208,12 @@
 
     window.handleGoogleSignIn = async function () {
       showAuthError('');
-      if (!firebaseEnabled || !auth || !googleProvider) {
-        showAuthError('Firebase is not initialized. Please check your configuration.');
+      if (!firebaseEnabled || !firebaseConfigValid || !auth || !googleProvider) {
+        const box = document.getElementById('firebase-config-box');
+        if (box && box.classList.contains('hidden')) {
+          window.toggleFirebaseConfigBox();
+        }
+        showAuthError('Google Sign-In needs your Firebase Web Config API key. Paste your firebaseConfig below (or use Email / Guest Sign-In).');
         return;
       }
       const btn = document.getElementById('google-signin-btn');
@@ -2139,6 +2234,11 @@
         console.error('Google Sign-In error:', err);
         if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request')) {
           showAuthError('Popup was blocked by your browser. Please allow popups for this site in browser settings and tap Continue with Google again.');
+        } else if (err && err.code === 'auth/api-key-not-valid.-please-pass-a-valid-api-key.') {
+          window.toggleFirebaseConfigBox();
+          showAuthError('The saved Firebase API key is invalid. Please paste a valid firebaseConfig below.');
+        } else if (err && err.code === 'auth/unauthorized-domain') {
+          showAuthError(`Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains.`);
         } else {
           showAuthError(`Google Sign-In failed: ${err.message || err.code}`);
         }
