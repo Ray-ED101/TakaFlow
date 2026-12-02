@@ -12,8 +12,6 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- EmailJS Browser SDK for Real Email OTP Delivery -->
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-  <!-- Google Identity Services (GIS) for Direct Google Drive API OAuth2 Sync -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- Google Fonts: Inter & JetBrains Mono for crisp tabular numbers -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -106,7 +104,7 @@
           </svg>
           <div>
             <h1 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">TakaFlow BDT</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Multi-User Budget & Google Drive Sync</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Personal Budget & Wallet Tracker</p>
           </div>
         </div>
         <span class="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Fresh ৳0 Start</span>
@@ -114,13 +112,13 @@
 
       <!-- Auth Mode Tabs -->
       <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 mb-5">
-        <button type="button" id="auth-tab-login" onclick="setAuthTab('login')" class="py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition">Sign In with OTP</button>
-        <button type="button" id="auth-tab-signup" onclick="setAuthTab('signup')" class="py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition">New Profile</button>
+        <button type="button" id="auth-tab-login" onclick="setAuthTab('login')" class="py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition">Sign In</button>
+        <button type="button" id="auth-tab-signup" onclick="setAuthTab('signup')" class="py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition">Create Account</button>
       </div>
 
       <div id="auth-error-box" class="hidden mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 font-medium"></div>
 
-      <!-- Step 1: Email Entry Form -->
+      <!-- Step 1: Email & Password Entry Form (Also handles Forgot Password email entry) -->
       <form id="auth-form" class="space-y-4">
         <div id="auth-name-group" class="hidden">
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Full Name / Profile Label</label>
@@ -130,14 +128,24 @@
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Email Address</label>
           <input type="email" id="auth-email" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
+        <div id="auth-password-group">
+          <div class="flex items-center justify-between mb-1.5">
+            <label id="auth-password-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Password</label>
+            <button type="button" id="forgot-password-link" onclick="setAuthTab('forgot')" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">Forgot password?</button>
+          </div>
+          <input type="password" id="auth-password" minlength="4" placeholder="Enter your password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
 
         <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-          <span>Send 6-Digit Verification OTP</span>
+          <span>Sign In</span>
         </button>
+
+        <div id="back-to-login-wrapper" class="hidden text-center pt-1">
+          <button type="button" onclick="setAuthTab('login')" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200">← Back to Password Sign In</button>
+        </div>
       </form>
 
-      <!-- Step 2: 6-Digit OTP Verification Form -->
+      <!-- Step 2: 6-Digit OTP Verification Form (New Account Verification & Password Reset) -->
       <form id="otp-verify-form" class="hidden space-y-4">
         <div class="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800">
           <div class="flex items-center justify-between gap-2">
@@ -147,7 +155,7 @@
             <button type="button" onclick="resetOtpFlow()" class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline shrink-0">Change</button>
           </div>
           <p id="otp-inbox-notice" class="hidden mt-1.5 text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">
-            Check your email inbox (and Spam/Promotions folder) for the 6-digit code.
+            Check your email inbox (and Spam/Promotions folder) for the 6-digit verification code.
           </p>
           <div id="otp-preview-banner" class="mt-2 pt-2 border-t border-blue-200/70 dark:border-blue-800/70 flex items-center justify-between text-xs">
             <span class="text-slate-600 dark:text-slate-300">Fallback Preview Code:</span>
@@ -163,12 +171,17 @@
           <input type="text" id="otp-code-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="000000" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center text-xl font-mono font-extrabold tracking-[0.45em] outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
-        <button type="submit" class="w-full py-3 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 transition">
+        <div id="otp-new-password-group" class="hidden">
+          <label for="otp-new-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Set New Password</label>
+          <input type="password" id="otp-new-password" minlength="4" placeholder="Enter your new password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <button type="submit" id="otp-verify-submit-btn" class="w-full py-3 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 transition">
           Verify OTP & Open Workspace
         </button>
 
         <div class="flex items-center justify-between pt-1">
-          <button type="button" onclick="resetOtpFlow()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200">← Back to Email</button>
+          <button type="button" onclick="resetOtpFlow()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200">← Back</button>
           <button type="button" id="resend-otp-btn" onclick="resendEmailOtp()" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Resend OTP</button>
         </div>
       </form>
@@ -188,75 +201,45 @@
 
       <!-- Saved Profiles on Device (User-to-User Quick Switcher) -->
       <div id="saved-profiles-section" class="hidden mt-5 pt-4 border-t border-slate-200 dark:border-slate-800">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Recent Verified Profiles on This Device</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Recent Profiles on This Device</p>
         <div id="saved-profiles-list" class="space-y-1.5"></div>
       </div>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- GOOGLE DRIVE SYNC & CLOUD STORAGE MODAL                   -->
+  <!-- LOCAL BACKUP & DATA IMPORT MODAL                          -->
   <!-- ========================================================= -->
-  <div id="drive-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl my-auto">
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl my-auto">
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M7.71 3.5L1.15 15l3.43 6 6.55-11.5L7.71 3.5zm1.72 0l6.55 11.5h6.87L16.3 3.5H9.43zm6.12 13L12.12 21h9.73l3.43-4.5h-9.73z"/></svg>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
           </div>
           <div>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Google Drive Storage & Sync</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Store <code class="font-mono text-blue-600 dark:text-blue-400">bdt_budget_tracker_data.json</code> in your Google Drive</p>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Local Data Backup & Import</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Export or restore <code class="font-mono text-blue-600 dark:text-blue-400">bdt_budget_tracker_data.json</code></p>
           </div>
         </div>
-        <button type="button" onclick="closeDriveModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+        <button type="button" onclick="closeBackupModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <!-- Connection Status Pill -->
-      <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 mb-4 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span id="drive-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-          <span id="drive-status-text" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Cloud Storage: Active • Google Drive: Not Connected</span>
-        </div>
-        <span id="drive-last-sync" class="text-[11px] text-slate-400 font-mono">Never synced</span>
-      </div>
+      <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-5">
+        Your data is automatically saved locally in your browser. Download a JSON snapshot to back up your budget or transfer it to another browser or device.
+      </p>
 
-      <!-- Direct Google Drive OAuth2 Setup -->
-      <div class="space-y-3 mb-5">
-        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Google OAuth 2.0 Web Client ID (Optional for Live API Sync)</label>
-        <div class="flex gap-2">
-          <input type="text" id="google-client-id-input" placeholder="Paste xxxxx.apps.googleusercontent.com" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono outline-none focus:ring-2 focus:ring-blue-500" />
-          <button type="button" onclick="connectGoogleDriveOAuth()" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition shrink-0">
-            Connect Drive
-          </button>
-        </div>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-          Uses Google's <code class="font-mono">drive.file</code> scope so TakaFlow only accesses its own <code class="font-mono">bdt_budget_tracker_data.json</code> file in your Drive.
-        </p>
-
-        <!-- Direct Drive Sync Buttons (Enabled when OAuth connected) -->
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button type="button" id="btn-drive-push" onclick="saveToGoogleDrive()" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition flex items-center justify-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-            <span>Save to Google Drive</span>
-          </button>
-          <button type="button" id="btn-drive-pull" onclick="loadFromGoogleDrive()" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition flex items-center justify-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>
-            <span>Load from Google Drive</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Offline / Portable JSON Backup & Restore -->
-      <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onclick="downloadDriveBackupFile()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
-          Download .json Backup
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button type="button" onclick="downloadLocalBackupFile()" class="py-3 px-4 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>Export JSON Backup</span>
         </button>
-        <label class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300 cursor-pointer transition">
-          <span>Import .json Backup</span>
-          <input type="file" accept=".json" onchange="handleImportDriveFile(event)" class="hidden" />
+        <label class="py-3 px-4 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm cursor-pointer transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span>Import JSON Backup</span>
+          <input type="file" accept=".json" onchange="handleImportLocalFile(event)" class="hidden" />
         </label>
       </div>
     </div>
@@ -400,11 +383,11 @@
         </select>
       </div>
 
-      <!-- Right Controls: Drive Sync, Theme Toggle & User Profile Menu -->
+      <!-- Right Controls: Local Backup/Import, Theme Toggle & User Profile Menu -->
       <div class="flex items-center gap-2">
-        <button type="button" onclick="openDriveModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/70 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M7.71 3.5L1.15 15l3.43 6 6.55-11.5L7.71 3.5zm1.72 0l6.55 11.5h6.87L16.3 3.5H9.43zm6.12 13L12.12 21h9.73l3.43-4.5h-9.73z"/></svg>
-          <span class="hidden md:inline">Google Drive</span>
+        <button type="button" onclick="openBackupModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/70 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+          <span class="hidden md:inline">Import / Export</span>
         </button>
 
         <button type="button" id="theme-toggle" title="Toggle Dark Mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
@@ -934,9 +917,7 @@
     }
 
     let currentUser = null;
-    let authMode = 'login';
-    let googleAccessToken = null;
-    let driveFileId = null;
+    let authMode = 'login'; // 'login' | 'signup' | 'forgot'
 
     let pendingOtpState = null;
     let otpCountdownInterval = null;
@@ -969,6 +950,77 @@
       const sign = num < 0 ? '-' : '';
       return `${sign}৳${Math.abs(num).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
     }
+
+    // =========================================================================
+    // ISOLATED USER DATA STORAGE & RESET HELPERS
+    // =========================================================================
+    function getUserStorageKey(uid) {
+      return `takaflow_budget_data_${uid}`;
+    }
+
+    async function loadUserBudgetData(uid) {
+      if (firebaseEnabled && db && auth && auth.currentUser) {
+        try {
+          const docRef = doc(db, 'artifacts', appId, 'users', uid, 'budgetData', 'main');
+          const snap = await getDoc(docRef);
+          if (snap.exists() && snap.data()?.state) {
+            const loaded = snap.data().state;
+            localStorage.setItem(getUserStorageKey(uid), JSON.stringify(loaded));
+            return loaded;
+          }
+        } catch (err) {
+          console.warn('Firestore load fallback to localStorage:', err);
+        }
+      }
+
+      try {
+        const raw = localStorage.getItem(getUserStorageKey(uid));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.monthsData === 'object') {
+            return parsed;
+          }
+        }
+      } catch (err) {
+        console.warn('LocalStorage parse fallback:', err);
+      }
+
+      return createFreshZeroState();
+    }
+
+    async function saveUserBudgetData(stateOverride = null) {
+      if (!currentUser || !currentUser.uid) return;
+      const stateToSave = stateOverride || appState;
+      localStorage.setItem(getUserStorageKey(currentUser.uid), JSON.stringify(stateToSave));
+
+      if (firebaseEnabled && db && auth && auth.currentUser) {
+        try {
+          const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'budgetData', 'main');
+          await setDoc(docRef, {
+            state: stateToSave,
+            updatedAt: new Date().toISOString()
+          });
+        } catch (err) {
+          console.warn('Firestore save fallback (saved locally):', err);
+        }
+      }
+    }
+
+    window.confirmResetToZero = function () {
+      openConfirmModal(
+        'Reset All Data to ৳0?',
+        'This will permanently clear all transactions, wallet balances, category limits, and savings goals for your current account back to ৳0.',
+        async () => {
+          appState = createFreshZeroState();
+          document.getElementById('year-selector').value = String(appState.selectedYear);
+          await saveUserBudgetData();
+          syncDateInputToSelectedMonth();
+          renderMonthStrip();
+          refreshAllViews();
+          showToast('All data has been reset to ৳0.');
+        }
+      );
+    };
 
     // =========================================================================
     // TOAST & CONFIRMATION MODAL HELPERS
@@ -1053,18 +1105,43 @@
       const loginTab = document.getElementById('auth-tab-login');
       const signupTab = document.getElementById('auth-tab-signup');
       const nameGroup = document.getElementById('auth-name-group');
+      const passwordGroup = document.getElementById('auth-password-group');
+      const passwordInput = document.getElementById('auth-password');
+      const passwordLabel = document.getElementById('auth-password-label');
+      const forgotLink = document.getElementById('forgot-password-link');
+      const backWrapper = document.getElementById('back-to-login-wrapper');
       const submitBtn = document.getElementById('auth-submit-btn');
 
       if (mode === 'signup') {
         signupTab.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition';
         loginTab.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition';
         nameGroup.classList.remove('hidden');
-        submitBtn.innerHTML = '<span>Send OTP & Create Fresh Profile (৳0)</span>';
+        passwordGroup.classList.remove('hidden');
+        passwordInput.required = true;
+        passwordInput.placeholder = 'Create a password (min 4 chars)';
+        passwordLabel.textContent = 'Create Password';
+        forgotLink.classList.add('hidden');
+        backWrapper.classList.add('hidden');
+        submitBtn.innerHTML = '<span>Verify Email with OTP & Create Account</span>';
+      } else if (mode === 'forgot') {
+        loginTab.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition';
+        signupTab.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition';
+        nameGroup.classList.add('hidden');
+        passwordGroup.classList.add('hidden');
+        passwordInput.required = false;
+        backWrapper.classList.remove('hidden');
+        submitBtn.innerHTML = '<span>Send Password Reset OTP</span>';
       } else {
         loginTab.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition';
         signupTab.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition';
         nameGroup.classList.add('hidden');
-        submitBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg><span>Send 6-Digit Verification OTP</span>';
+        passwordGroup.classList.remove('hidden');
+        passwordInput.required = true;
+        passwordInput.placeholder = 'Enter your password';
+        passwordLabel.textContent = 'Password';
+        forgotLink.classList.remove('hidden');
+        backWrapper.classList.add('hidden');
+        submitBtn.innerHTML = '<span>Sign In</span>';
       }
     };
 
@@ -1075,9 +1152,10 @@
       document.getElementById('otp-verify-form').classList.add('hidden');
       document.getElementById('auth-form').classList.remove('hidden');
       document.getElementById('otp-code-input').value = '';
+      document.getElementById('otp-new-password').value = '';
     };
 
-    async function dispatchOtpForEmail(email, fullName) {
+    async function dispatchOtpForEmail(email, fullName, password, purpose = 'signup') {
       const usersDb = JSON.parse(localStorage.getItem(USERS_DB_KEY) || '{}');
       const existing = usersDb[email];
       const resolvedName = fullName || (existing && existing.name) || email.split('@')[0];
@@ -1087,6 +1165,8 @@
       pendingOtpState = {
         email,
         name: resolvedName,
+        password,
+        purpose,
         code,
         expiresAt
       };
@@ -1124,17 +1204,29 @@
       document.getElementById('otp-target-email').textContent = email;
       const previewBanner = document.getElementById('otp-preview-banner');
       const inboxNotice = document.getElementById('otp-inbox-notice');
+      const newPassGroup = document.getElementById('otp-new-password-group');
+      const newPassInput = document.getElementById('otp-new-password');
+      const verifySubmitBtn = document.getElementById('otp-verify-submit-btn');
+
+      if (purpose === 'forgot') {
+        newPassGroup.classList.remove('hidden');
+        newPassInput.required = true;
+        verifySubmitBtn.textContent = 'Reset Password & Sign In';
+      } else {
+        newPassGroup.classList.add('hidden');
+        newPassInput.required = false;
+        verifySubmitBtn.textContent = 'Verify OTP & Create Account';
+      }
 
       if (sentViaEmailJs) {
-        // Hide on-screen code when real email was successfully dispatched
         previewBanner.classList.add('hidden');
         inboxNotice.classList.remove('hidden');
-        showToast(`Real 6-digit OTP emailed to ${email}!`);
+        showToast(`6-digit OTP emailed to ${email}!`);
       } else {
         document.getElementById('otp-demo-code').textContent = code;
         previewBanner.classList.remove('hidden');
         inboxNotice.classList.add('hidden');
-        showToast(`OTP generated (Configure EmailJS for inbox delivery).`);
+        showToast('OTP generated.');
       }
 
       document.getElementById('auth-form').classList.add('hidden');
@@ -1144,23 +1236,88 @@
       startOtpCountdown(expiresAt);
     }
 
+    async function ensureCloudSession() {
+      if (firebaseEnabled && auth && !auth.currentUser) {
+        try {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+        } catch (err) {
+          console.warn('Cloud session fallback to local storage:', err);
+        }
+      }
+    }
+
     document.getElementById('auth-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       document.getElementById('auth-error-box').classList.add('hidden');
       const email = document.getElementById('auth-email').value.trim().toLowerCase();
       const fullName = document.getElementById('auth-name').value.trim();
+      const password = document.getElementById('auth-password').value;
 
       if (!email || !email.includes('@')) {
         showAuthError('Please enter a valid email address.');
         return;
       }
 
-      await dispatchOtpForEmail(email, fullName);
+      const usersDb = JSON.parse(localStorage.getItem(USERS_DB_KEY) || '{}');
+      const existingUser = usersDb[email];
+
+      // 1. Standard Password Login (No OTP required)
+      if (authMode === 'login') {
+        if (!existingUser) {
+          showAuthError('No account found for this email. Switch to "Create Account" to register and verify via OTP.');
+          return;
+        }
+        if (!existingUser.password) {
+          showAuthError('This account does not have a password set yet. Click "Forgot password?" to set one via OTP.');
+          return;
+        }
+        if (existingUser.password !== password) {
+          showAuthError('Incorrect password. Please try again or click "Forgot password?".');
+          return;
+        }
+
+        await ensureCloudSession();
+        await completeUserLogin({
+          uid: existingUser.uid,
+          name: existingUser.name,
+          email: existingUser.email,
+          photoURL: '',
+          provider: 'password'
+        });
+        return;
+      }
+
+      // 2. New Account Registration -> Requires Email OTP Verification
+      if (authMode === 'signup') {
+        if (existingUser && existingUser.password) {
+          showAuthError('An account with this email already exists. Please sign in with your password or reset it.');
+          return;
+        }
+        if (!password || password.length < 4) {
+          showAuthError('Please create a password with at least 4 characters.');
+          return;
+        }
+        await dispatchOtpForEmail(email, fullName, password, 'signup');
+        return;
+      }
+
+      // 3. Forgot Password -> Requires Email OTP Verification
+      if (authMode === 'forgot') {
+        if (!existingUser) {
+          showAuthError('No account found with this email address. Please create a new account first.');
+          return;
+        }
+        await dispatchOtpForEmail(email, existingUser.name, '', 'forgot');
+      }
     });
 
     window.resendEmailOtp = async function () {
       if (!pendingOtpState) return;
-      await dispatchOtpForEmail(pendingOtpState.email, pendingOtpState.name);
+      await dispatchOtpForEmail(pendingOtpState.email, pendingOtpState.name, pendingOtpState.password, pendingOtpState.purpose);
     };
 
     document.getElementById('otp-verify-form').addEventListener('submit', async (e) => {
@@ -1183,37 +1340,47 @@
         return;
       }
 
-      const { email, name } = pendingOtpState;
+      const { email, name, password, purpose } = pendingOtpState;
+      let finalPassword = password;
+
+      if (purpose === 'forgot') {
+        const newPass = document.getElementById('otp-new-password').value;
+        if (!newPass || newPass.length < 4) {
+          showAuthError('Please enter a new password with at least 4 characters.');
+          return;
+        }
+        finalPassword = newPass;
+      }
+
       if (otpCountdownInterval) clearInterval(otpCountdownInterval);
       pendingOtpState = null;
 
-      if (firebaseEnabled && auth && !auth.currentUser) {
-        try {
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
-          }
-        } catch (err) {
-          console.warn('Cloud session fallback to local storage:', err);
-        }
-      }
+      await ensureCloudSession();
 
       const usersDb = JSON.parse(localStorage.getItem(USERS_DB_KEY) || '{}');
-      const emailUid = 'otp_' + btoa(unescape(encodeURIComponent(email))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20);
+      const existing = usersDb[email];
+      const emailUid = (existing && existing.uid) || ('user_' + btoa(unescape(encodeURIComponent(email))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20));
+
       usersDb[email] = {
         uid: emailUid,
         email,
-        name
+        name: name || (existing && existing.name) || email.split('@')[0],
+        password: finalPassword
       };
       localStorage.setItem(USERS_DB_KEY, JSON.stringify(usersDb));
 
+      if (purpose === 'forgot') {
+        showToast('Password updated successfully!');
+      } else {
+        showToast('Email verified! Account created.');
+      }
+
       await completeUserLogin({
         uid: emailUid,
-        name,
+        name: usersDb[email].name,
         email,
         photoURL: '',
-        provider: 'email-otp'
+        provider: 'password'
       });
     });
 
@@ -1237,12 +1404,11 @@
         console.warn('Sign out notice:', e);
       }
       currentUser = null;
-      googleAccessToken = null;
       localStorage.removeItem(ACTIVE_USER_KEY);
-      window.resetOtpFlow();
+      window.setAuthTab('login');
       renderSavedProfilesList();
       document.getElementById('auth-screen').classList.remove('hidden');
-      showToast('Signed out. Verify an email with OTP or select a profile.');
+      showToast('Signed out.');
     };
 
     function registerProfileInDeviceList(userObj) {
@@ -1290,228 +1456,21 @@
     };
 
     // =========================================================================
-    // PER-USER DATA PERSISTENCE (FIRESTORE + LOCAL STORAGE + GOOGLE DRIVE)
+    // LOCAL BACKUP & DATA IMPORT HANDLERS
     // =========================================================================
-    function getUserStorageKey(uid) {
-      return `takaflow_user_data_${uid}`;
-    }
-
-    async function loadUserBudgetData(uid) {
-      // 1. Try Firestore isolated user document first if Firebase is enabled
-      if (firebaseEnabled && db && auth && auth.currentUser) {
-        try {
-          const docRef = doc(db, 'artifacts', appId, 'users', uid, 'budgetData', 'main');
-          const snap = await getDoc(docRef);
-          if (snap.exists() && snap.data()?.payload) {
-            const parsed = JSON.parse(snap.data().payload);
-            localStorage.setItem(getUserStorageKey(uid), JSON.stringify(parsed));
-            return parsed;
-          }
-        } catch (err) {
-          console.warn('Firestore read fallback to local storage:', err);
-        }
-      }
-
-      // 2. Fallback to isolated per-UID localStorage
-      try {
-        const raw = localStorage.getItem(getUserStorageKey(uid));
-        if (raw) {
-          return JSON.parse(raw);
-        }
-      } catch (e) {
-        console.warn('Error parsing saved user budget data:', e);
-      }
-
-      // 3. Brand new user -> completely fresh ৳0 state
-      const fresh = createFreshZeroState();
-      await saveUserBudgetData(fresh);
-      return fresh;
-    }
-
-    async function saveUserBudgetData(stateObj = appState) {
-      if (!currentUser) return;
-      const uid = currentUser.uid;
-      localStorage.setItem(getUserStorageKey(uid), JSON.stringify(stateObj));
-
-      if (firebaseEnabled && db && auth && auth.currentUser) {
-        try {
-          const docRef = doc(db, 'artifacts', appId, 'users', uid, 'budgetData', 'main');
-          await setDoc(docRef, {
-            payload: JSON.stringify(stateObj),
-            updatedAt: new Date().toISOString()
-          });
-        } catch (err) {
-          console.warn('Firestore sync error:', err);
-        }
-      }
-    }
-
-    window.confirmResetToZero = function () {
-      openConfirmModal(
-        'Reset All Data to ৳0?',
-        'This will clear all logged transactions, monthly category spending limits, and savings goals for your account back to ৳0.',
-        async () => {
-          appState = createFreshZeroState();
-          await saveUserBudgetData(appState);
-          populateCategoryDropdowns();
-          syncDateInputToSelectedMonth();
-          renderMonthStrip();
-          refreshAllViews();
-          showToast('Workspace reset to a fresh ৳0 state.');
-        }
-      );
-    };
-
-    // =========================================================================
-    // GOOGLE DRIVE API SYNC & BACKUP FILE HANDLERS
-    // =========================================================================
-    window.openDriveModal = function () {
-      const savedClientId = localStorage.getItem('takaflow_google_client_id') || '';
-      document.getElementById('google-client-id-input').value = savedClientId;
-      const modal = document.getElementById('drive-modal');
+    window.openBackupModal = function () {
+      const modal = document.getElementById('backup-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     };
 
-    window.closeDriveModal = function () {
-      const modal = document.getElementById('drive-modal');
+    window.closeBackupModal = function () {
+      const modal = document.getElementById('backup-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     };
 
-    function updateDriveStatusUI(statusMessage, isConnected = true) {
-      const dot = document.getElementById('drive-status-dot');
-      const text = document.getElementById('drive-status-text');
-      const lastSync = document.getElementById('drive-last-sync');
-      if (isConnected) {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-      }
-      text.textContent = statusMessage;
-      lastSync.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-
-    window.connectGoogleDriveOAuth = function () {
-      const clientId = document.getElementById('google-client-id-input').value.trim();
-      if (!clientId) {
-        showToast('Paste your Google OAuth 2.0 Web Client ID first.', 'warning');
-        return;
-      }
-      localStorage.setItem('takaflow_google_client_id', clientId);
-
-      if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
-        showToast('Google Identity Services script still loading. Try again in a second.', 'warning');
-        return;
-      }
-
-      const tokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: 'https://www.googleapis.com/auth/drive.file',
-        callback: (tokenResponse) => {
-          if (tokenResponse && tokenResponse.access_token) {
-            googleAccessToken = tokenResponse.access_token;
-            updateDriveStatusUI('Google Drive Connected & Ready');
-            showToast('Connected to Google Drive!');
-          } else {
-            showToast('Failed to obtain Google Drive access token.', 'error');
-          }
-        }
-      });
-      tokenClient.requestAccessToken({ prompt: 'consent' });
-    };
-
-    window.saveToGoogleDrive = async function () {
-      if (!googleAccessToken) {
-        showToast('Connect Google Drive via Google Sign-In or OAuth Client ID first.', 'warning');
-        return;
-      }
-      try {
-        showToast('Syncing to Google Drive...');
-        const fileName = 'bdt_budget_tracker_data.json';
-
-        if (!driveFileId) {
-          const searchRes = await fetch(
-            `https://www.googleapis.com/drive/v3/files?q=name='${fileName}' and trashed=false&fields=files(id,name)`,
-            { headers: { Authorization: `Bearer ${googleAccessToken}` } }
-          );
-          const searchData = await searchRes.json();
-          if (searchData.files && searchData.files.length > 0) {
-            driveFileId = searchData.files[0].id;
-          }
-        }
-
-        const content = JSON.stringify({
-          app: 'TakaFlow BDT',
-          user: currentUser,
-          exportedAt: new Date().toISOString(),
-          data: appState
-        }, null, 2);
-
-        if (driveFileId) {
-          await fetch(`https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=media`, {
-            method: 'PATCH',
-            headers: {
-              Authorization: `Bearer ${googleAccessToken}`,
-              'Content-Type': 'application/json'
-            },
-            body: content
-          });
-        } else {
-          const metadata = { name: fileName, mimeType: 'application/json' };
-          const form = new FormData();
-          form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
-          form.append('file', new Blob([content], { type: 'application/json' }));
-
-          const createRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${googleAccessToken}` },
-            body: form
-          });
-          const created = await createRes.json();
-          driveFileId = created.id;
-        }
-
-        updateDriveStatusUI('Saved to Google Drive');
-        showToast('Budget data saved to Google Drive!');
-      } catch (err) {
-        showToast('Google Drive save failed: ' + err.message, 'error');
-      }
-    };
-
-    window.loadFromGoogleDrive = async function () {
-      if (!googleAccessToken) {
-        showToast('Connect Google Drive first to load your file.', 'warning');
-        return;
-      }
-      try {
-        const fileName = 'bdt_budget_tracker_data.json';
-        const searchRes = await fetch(
-          `https://www.googleapis.com/drive/v3/files?q=name='${fileName}' and trashed=false&fields=files(id,name)`,
-          { headers: { Authorization: `Bearer ${googleAccessToken}` } }
-        );
-        const searchData = await searchRes.json();
-        if (!searchData.files || searchData.files.length === 0) {
-          showToast('No bdt_budget_tracker_data.json found in your Google Drive yet.', 'warning');
-          return;
-        }
-        driveFileId = searchData.files[0].id;
-        const fileRes = await fetch(`https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`, {
-          headers: { Authorization: `Bearer ${googleAccessToken}` }
-        });
-        const parsed = await fileRes.json();
-        if (parsed && parsed.data) {
-          appState = parsed.data;
-          await saveUserBudgetData(appState);
-          renderMonthStrip();
-          refreshAllViews();
-          updateDriveStatusUI('Loaded from Google Drive');
-          showToast('Restored budget data from Google Drive!');
-        }
-      } catch (err) {
-        showToast('Google Drive load error: ' + err.message, 'error');
-      }
-    };
-
-    window.downloadDriveBackupFile = function () {
+    window.downloadLocalBackupFile = function () {
       const payload = JSON.stringify({
         app: 'TakaFlow BDT',
         user: currentUser,
@@ -1519,10 +1478,10 @@
         data: appState
       }, null, 2);
       triggerFileDownload(payload, 'bdt_budget_tracker_data.json', 'application/json');
-      showToast('Downloaded bdt_budget_tracker_data.json');
+      showToast('Exported bdt_budget_tracker_data.json');
     };
 
-    window.handleImportDriveFile = function (event) {
+    window.handleImportLocalFile = function (event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -1537,8 +1496,8 @@
           await saveUserBudgetData(appState);
           renderMonthStrip();
           refreshAllViews();
-          closeDriveModal();
-          showToast('Successfully imported Google Drive backup!');
+          closeBackupModal();
+          showToast('Successfully imported local backup!');
         } catch (err) {
           showToast('Import failed: ' + err.message, 'error');
         }
@@ -2509,7 +2468,7 @@
     };
 
     window.exportFullJSON = function () {
-      downloadDriveBackupFile();
+      downloadLocalBackupFile();
     };
 
     // =========================================================================
