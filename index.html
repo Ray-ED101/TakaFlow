@@ -657,6 +657,13 @@
                 </tbody>
               </table>
             </div>
+
+            <!-- Bottom-Right View All Toggle Footer -->
+            <div id="tx-view-all-footer" class="hidden mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex justify-end">
+              <button type="button" id="tx-view-all-btn" onclick="toggleShowAllTransactions()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/70 dark:hover:bg-blue-900 transition flex items-center gap-1.5">
+                View All
+              </button>
+            </div>
           </div>
 
           <!-- Monthly Analytics Charts Card -->
@@ -973,6 +980,7 @@
       selectedYear: 2026,
       selectedMonthIndex: 11, // December
       activeView: 'monthly',
+      showAllTransactions: false,
       transactions: [],
       monthlyLimits: {}, // key: "YYYY-MM" -> { categoryId: amount }
       savingsGoals: []
@@ -1629,6 +1637,7 @@
 
     window.selectMonth = function (idx) {
       appState.selectedMonthIndex = idx;
+      appState.showAllTransactions = false;
       syncDateInputToSelectedMonth();
       if (appState.activeView !== 'monthly') {
         switchView('monthly');
@@ -1942,7 +1951,6 @@
       const net = income - expense;
       const savingsRate = income > 0 ? ((net / income) * 100).toFixed(1) : '0.0';
       const capPct = totalCap > 0 ? Math.round((expense / totalCap) * 100) : 0;
-
       const travelCap = Number(limits['daily_travel']) || 0;
       const travelPct = travelCap > 0 ? Math.round((travelSpend / travelCap) * 100) : 0;
 
@@ -1963,6 +1971,11 @@
       document.getElementById('kpi-travel-sub').textContent = `Cap: ${formatBDT(travelCap)}`;
     }
 
+    window.toggleShowAllTransactions = function () {
+      appState.showAllTransactions = !appState.showAllTransactions;
+      renderTransactions();
+    };
+
     window.renderTransactions = function () {
       const txs = getMonthTransactions();
       const search = (document.getElementById('tx-search').value || '').toLowerCase();
@@ -1977,10 +1990,26 @@
         return matchesCat && matchesSearch;
       });
 
-      document.getElementById('tx-count-label').textContent = `Showing ${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
+      const visibleTxs = appState.showAllTransactions ? filtered : filtered.slice(0, 3);
+      const footerEl = document.getElementById('tx-view-all-footer');
+      const viewAllBtn = document.getElementById('tx-view-all-btn');
+
+      if (filtered.length > 3) {
+        footerEl.classList.remove('hidden');
+        viewAllBtn.textContent = appState.showAllTransactions
+          ? 'Show Top 3 Latest'
+          : `View All (${filtered.length})`;
+      } else {
+        footerEl.classList.add('hidden');
+      }
+
+      document.getElementById('tx-count-label').textContent = filtered.length > 3 && !appState.showAllTransactions
+        ? `Showing top 3 of ${filtered.length} entries`
+        : `Showing ${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
+
       const tbody = document.getElementById('tx-table-body');
 
-      if (!filtered.length) {
+      if (!visibleTxs.length) {
         tbody.innerHTML = `
           <tr>
             <td colspan="5" class="py-8 text-center text-xs text-slate-400">
@@ -1991,7 +2020,7 @@
         return;
       }
 
-      tbody.innerHTML = filtered.map(t => {
+      tbody.innerHTML = visibleTxs.map(t => {
         const catInfo = ALL_CATEGORIES_MAP[t.category] || { name: t.category, color: '#64748b' };
         const isInc = t.type === 'income';
         const isTrf = t.type === 'transfer';
@@ -2292,11 +2321,19 @@
       const donutCtx = document.getElementById('expenseDonutChart');
       if (donutCtx) {
         if (expenseDonutChart) expenseDonutChart.destroy();
-        const hasSpend = actualData.some(v => v > 0);
+        const totalExpense = actualData.reduce((sum, v) => sum + v, 0);
+        const hasSpend = totalExpense > 0;
+        const donutLabels = hasSpend
+          ? EXPENSE_CATEGORIES.map((c, idx) => {
+              const pct = ((actualData[idx] / totalExpense) * 100).toFixed(1);
+              return `${c.name} (${pct}%)`;
+            })
+          : ['No Expenses Yet (0%)'];
+
         expenseDonutChart = new Chart(donutCtx, {
           type: 'doughnut',
           data: {
-            labels: hasSpend ? EXPENSE_CATEGORIES.map(c => c.name) : ['No Expenses Yet'],
+            labels: donutLabels,
             datasets: [{
               data: hasSpend ? actualData : [1],
               backgroundColor: hasSpend ? colors : ['rgba(148, 163, 184, 0.25)'],
@@ -2307,7 +2344,20 @@
             responsive: true,
             maintainAspectRatio: false,
             cutout: '66%',
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+              tooltip: {
+                callbacks: {
+                  label: function (context) {
+                    if (!hasSpend) return ' No expenses logged yet';
+                    const val = Number(context.raw) || 0;
+                    const pct = totalExpense > 0 ? ((val / totalExpense) * 100).toFixed(1) : '0.0';
+                    const catName = EXPENSE_CATEGORIES[context.dataIndex]?.name || context.label;
+                    return ` ${catName}: ${formatBDT(val)} (${pct}%)`;
+                  }
+                }
+              }
+            }
           }
         });
       }
