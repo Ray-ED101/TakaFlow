@@ -1094,6 +1094,15 @@
     // =========================================================================
     // AUTHENTICATION TAB & EMAIL OTP VERIFICATION HANDLERS
     // =========================================================================
+    async function hashPasswordSHA256(email, rawPassword) {
+      const salted = `takaflow_v1:${email.trim().toLowerCase()}:${rawPassword}`;
+      const encoded = new TextEncoder().encode(salted);
+      const hashBuffer = await window.crypto.subtle.digest('SHA-256', encoded);
+      return Array.from(new Uint8Array(hashBuffer))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
     function showAuthError(msg) {
       const box = document.getElementById('auth-error-box');
       box.textContent = msg;
@@ -1312,16 +1321,42 @@
           showAuthError('No account found for this email. Switch to "Create Account" to register and verify via OTP.');
           return;
         }
-        if (!existingUser.password) {
+        if (!existingUser.passwordHash && !existingUser.password) {
           showAuthError('This account does not have a password set yet. Click "Forgot password?" to set one via OTP.');
           return;
         }
-        if (existingUser.password !== password) {
+
+        const enteredHash = await hashPasswordSHA256(email, password);
+        const isHashMatch = existingUser.passwordHash && existingUser.passwordHash === enteredHash;
+        const isLegacyMatch = !existingUser.passwordHash && existingUser.password === password;
+
+        if (!isHashMatch && !isLegacyMatch) {
           showAuthError('Incorrect password. Please try again or click "Forgot password?".');
           return;
         }
 
         await ensureCloudSession();
+
+        // Automatically upgrade any legacy plain-text record to SHA-256 hash
+        if (isLegacyMatch) {
+          const upgradedRecord = {
+            uid: existingUser.uid,
+            email: existingUser.email,
+            name: existingUser.name,
+            passwordHash: enteredHash
+          };
+          usersDb[email] = upgradedRecord;
+          localStorage.setItem(USERS_DB_KEY, JSON.stringify(usersDb));
+          if (firebaseEnabled && db && auth && auth.currentUser) {
+            try {
+              const emailKey = email.replace(/[^a-zA-Z0-9]/g, '_');
+              await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailKey), upgradedRecord);
+            } catch (err) {
+              console.warn('Cloud account hash migration notice:', err);
+            }
+          }
+        }
+
         await completeUserLogin({
           uid: existingUser.uid,
           name: existingUser.name,
@@ -1334,7 +1369,7 @@
 
       // 2. New Account Registration -> Requires Email OTP Verification
       if (authMode === 'signup') {
-        if (existingUser && existingUser.password) {
+        if (existingUser && (existingUser.passwordHash || existingUser.password)) {
           showAuthError('An account with this email already exists. Please sign in with your password or reset it.');
           return;
         }
@@ -1401,17 +1436,18 @@
       const usersDb = JSON.parse(localStorage.getItem(USERS_DB_KEY) || '{}');
       const existing = usersDb[email];
       const emailUid = (existing && existing.uid) || ('user_' + btoa(unescape(encodeURIComponent(email))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20));
+      const hashedPassword = await hashPasswordSHA256(email, finalPassword);
 
       const accountRecord = {
         uid: emailUid,
         email,
         name: name || (existing && existing.name) || email.split('@')[0],
-        password: finalPassword
+        passwordHash: hashedPassword
       };
       usersDb[email] = accountRecord;
       localStorage.setItem(USERS_DB_KEY, JSON.stringify(usersDb));
 
-      // Mirror account credentials to Firestore so password login works across all devices
+      // Mirror hashed account credentials to Firestore so password login works across all devices
       if (firebaseEnabled && db && auth && auth.currentUser) {
         try {
           const emailKey = email.replace(/[^a-zA-Z0-9]/g, '_');
