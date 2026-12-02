@@ -861,6 +861,10 @@
       appId: "1:950854580596:web:2537aca44c646898fdd421"
     };
 
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : DEFAULT_FIREBASE_CONFIG;
+
     // Optional: Paste your Google Web OAuth Client ID (from Firebase Auth -> Sign-in method -> Google -> Web SDK configuration) for native GIS sign-in
     const GOOGLE_WEB_CLIENT_ID = localStorage.getItem('takaflow_google_web_client_id') || '';
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'takaflow-bd';
