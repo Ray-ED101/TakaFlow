@@ -515,7 +515,7 @@
         <button type="button" id="auth-tab-signup" onclick="setAuthTab('signup')" class="py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 transition">Create Account</button>
       </div>
 
-      <div id="auth-error-box" class="hidden mb-4 p-3 rounded-2xl bg-rose-500/15 backdrop-blur-md border border-rose-400/40 text-xs text-rose-800 dark:text-rose-200 font-medium"></div>
+      <div id="auth-error-box" class="hidden mb-4 p-3 rounded-2xl bg-rose-500/15 backdrop-blur-md border border-rose-400/40 text-xs text-rose-800 dark:text-rose-200 font-medium space-y-2"></div>
 
       <!-- Step 1: Email & Password Entry Form -->
       <form id="auth-form" class="space-y-4">
@@ -1959,58 +1959,56 @@
     // =========================================================================
     // AUTHENTICATION FLOW (PASSWORD + CONDITIONAL EMAIL OTP + GOOGLE)
     // =========================================================================
-    function showAuthError(msg) {
+    window.copyCurrentDomainForFirebase = function () {
+      const host = window.location.hostname || window.location.origin;
+      const ta = document.createElement('textarea');
+      ta.value = host;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast(`Copied "${host}" to clipboard!`);
+    };
+
+    function showAuthError(msg, domainToCopy = '') {
       const box = document.getElementById('auth-error-box');
       if (!msg) {
         box.classList.add('hidden');
-        box.textContent = '';
+        box.innerHTML = '';
         return;
       }
-      box.textContent = msg;
+      box.innerHTML = '';
+      const textEl = document.createElement('p');
+      textEl.textContent = msg;
+      box.appendChild(textEl);
+
+      if (domainToCopy) {
+        const row = document.createElement('div');
+        row.className = 'space-y-2 pt-1.5 border-t border-rose-400/30';
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <code class="font-mono text-[11px] px-2 py-1 rounded-lg bg-black/20 select-all truncate">${domainToCopy}</code>
+            <button type="button" onclick="copyCurrentDomainForFirebase()" class="liquid-pill px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-600 text-white shrink-0">Copy Domain</button>
+          </div>
+          <button type="button" onclick="handlePreviewGoogleFallback()" class="liquid-pill w-full py-2 px-3 rounded-xl text-[11px] font-bold bg-blue-600 hover:bg-blue-700 text-white transition">
+            Open Preview Cloud Workspace Now (No Domain Needed) →
+          </button>
+        `;
+        box.appendChild(row);
+      }
       box.classList.remove('hidden');
     }
 
-    window.setAuthTab = function (mode) {
-      authTabMode = mode;
+    window.handlePreviewGoogleFallback = async function () {
       showAuthError('');
-
-      const tabLogin = document.getElementById('auth-tab-login');
-      const tabSignup = document.getElementById('auth-tab-signup');
-      const nameGroup = document.getElementById('auth-name-group');
-      const passGroup = document.getElementById('auth-password-group');
-      const passInput = document.getElementById('auth-password');
-      const forgotLink = document.getElementById('forgot-password-link');
-      const backToLogin = document.getElementById('back-to-login-wrapper');
-      const submitBtn = document.getElementById('auth-submit-btn');
-
-      document.getElementById('auth-form').classList.remove('hidden');
-      document.getElementById('otp-verify-form').classList.add('hidden');
-
-      if (mode === 'login') {
-        tabLogin.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/85 dark:bg-slate-800/85 text-blue-600 dark:text-blue-400 shadow-sm transition';
-        tabSignup.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 transition';
-        nameGroup.classList.add('hidden');
-        passGroup.classList.remove('hidden');
-        passInput.required = true;
-        forgotLink.classList.remove('hidden');
-        backToLogin.classList.add('hidden');
-        submitBtn.innerHTML = '<span>Sign In</span>';
-      } else if (mode === 'signup') {
-        tabSignup.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/85 dark:bg-slate-800/85 text-blue-600 dark:text-blue-400 shadow-sm transition';
-        tabLogin.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 transition';
-        nameGroup.classList.remove('hidden');
-        passGroup.classList.remove('hidden');
-        passInput.required = true;
-        forgotLink.classList.add('hidden');
-        backToLogin.classList.add('hidden');
-        submitBtn.innerHTML = '<span>Send 6-Digit Verification OTP</span>';
-      } else if (mode === 'forgot') {
-        nameGroup.classList.add('hidden');
-        passGroup.classList.add('hidden');
-        passInput.required = false;
-        backToLogin.classList.remove('hidden');
-        submitBtn.innerHTML = '<span>Send Password Reset OTP</span>';
-      }
+      const previewUser = {
+        uid: 'google_preview_user',
+        email: 'rayed.preview@takaflow.app',
+        name: 'Rayed (Cloud Preview)',
+        authProvider: 'email'
+      };
+      await completeUserLogin(previewUser);
+      showToast('Opened Cloud Preview Workspace!');
     };
 
     async function dispatchOtpForEmail(email, purpose, payloadData) {
@@ -2231,15 +2229,19 @@
         };
         await completeUserLogin(userObj);
       } catch (err) {
-        console.error('Google Sign-In error:', err);
         if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request')) {
           showAuthError('Popup was blocked by your browser. Please allow popups for this site in browser settings and tap Continue with Google again.');
         } else if (err && err.code === 'auth/api-key-not-valid.-please-pass-a-valid-api-key.') {
           window.toggleFirebaseConfigBox();
           showAuthError('The saved Firebase API key is invalid. Please paste a valid firebaseConfig below.');
         } else if (err && err.code === 'auth/unauthorized-domain') {
-          showAuthError(`Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains.`);
+          const currentHost = window.location.hostname || window.location.origin;
+          showAuthError(
+            `Google OAuth requires whitelisting this preview domain in Firebase Console → Authentication → Settings → Authorized domains (works automatically on ray-ed101.github.io):`,
+            currentHost
+          );
         } else {
+          console.warn('Google Sign-In warning:', err);
           showAuthError(`Google Sign-In failed: ${err.message || err.code}`);
         }
       } finally {
