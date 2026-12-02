@@ -837,8 +837,6 @@
       getAuth,
       GoogleAuthProvider,
       signInWithPopup,
-      signInWithRedirect,
-      getRedirectResult,
       signInAnonymously,
       signInWithCustomToken,
       signOut,
@@ -857,11 +855,14 @@
       projectId: "takaflow-bd",
       storageBucket: "takaflow-bd.firebasestorage.app",
       messagingSenderId: "950854580596",
-      appId: "1:950854580596:web:2537aca44c646898fdd421",
-      measurementId: "G-V7S9E16ZB7"
+      appId: "1:950854580596:web:2537aca44c646898fdd421"
     };
 
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : DEFAULT_FIREBASE_CONFIG;
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'takaflow-bd';
+
     let firebaseApp = null;
     let auth = null;
     let db = null;
@@ -869,205 +870,124 @@
     let firebaseEnabled = false;
 
     try {
-      const parsedConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
-        ? (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config)
-        : DEFAULT_FIREBASE_CONFIG;
-      firebaseApp = initializeApp(parsedConfig);
-      auth = getAuth(firebaseApp);
-      db = getFirestore(firebaseApp);
-      googleProvider = new GoogleAuthProvider();
-      googleProvider.setCustomParameters({ prompt: 'select_account' });
-      firebaseEnabled = true;
+      if (firebaseConfig && firebaseConfig.apiKey) {
+        firebaseApp = initializeApp(firebaseConfig);
+        auth = getAuth(firebaseApp);
+        db = getFirestore(firebaseApp);
+        googleProvider = new GoogleAuthProvider();
+        googleProvider.setCustomParameters({ prompt: 'select_account' });
+        firebaseEnabled = true;
+      }
     } catch (e) {
-      console.warn('Firebase init skipped, running in local isolated mode:', e);
+      console.warn('Firebase init fallback to local mode:', e);
     }
 
     // =========================================================================
-    // CONSTANTS & FRESH ZERO-STATE FACTORY
+    // EMAILJS CONFIGURATION (Built-in Credentials)
+    // =========================================================================
+    const EMAILJS_PUBLIC_KEY = 'BHCNZHNqe_9LTfNlc';
+    const EMAILJS_SERVICE_ID = 'service_knp3in4';
+    const EMAILJS_TEMPLATE_ID = 'template_vgmvwlg';
+
+    try {
+      if (window.emailjs && EMAILJS_PUBLIC_KEY) {
+        window.emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+      }
+    } catch (e) {
+      console.warn('EmailJS init warning:', e);
+    }
+
+    // =========================================================================
+    // CONSTANTS & DEFAULT DATA STRUCTURES (BDT ৳)
     // =========================================================================
     const MONTHS = [
       'January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December'
     ];
-    const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    const WALLETS = [
+      { id: 'Cash', label: 'Cash', color: '#10b981', badgeBg: 'bg-emerald-50 dark:bg-emerald-950/60', textCol: 'text-emerald-700 dark:text-emerald-300' },
+      { id: 'bKash', label: 'bKash', color: '#e11d48', badgeBg: 'bg-rose-50 dark:bg-rose-950/60', textCol: 'text-rose-700 dark:text-rose-300' },
+      { id: 'Nagad', label: 'Nagad', color: '#f97316', badgeBg: 'bg-orange-50 dark:bg-orange-950/60', textCol: 'text-orange-700 dark:text-orange-300' },
+      { id: 'Bank / Card', label: 'Bank / Card', color: '#2563eb', badgeBg: 'bg-blue-50 dark:bg-blue-950/60', textCol: 'text-blue-700 dark:text-blue-300' },
+      { id: 'RapidPass', label: 'RapidPass', color: '#7c3aed', badgeBg: 'bg-purple-50 dark:bg-purple-950/60', textCol: 'text-purple-700 dark:text-purple-300' }
+    ];
 
     const EXPENSE_CATEGORIES = [
-      { id: 'Daily Travel Fare', label: 'Daily Travel Fare', color: '#2563eb' },
-      { id: 'Food & Dining', label: 'Food & Dining', color: '#10b981' },
-      { id: 'Utilities & Internet', label: 'Utilities & Internet', color: '#f59e0b' },
-      { id: 'Rent & Housing', label: 'Rent & Housing', color: '#8b5cf6' },
-      { id: 'Personal & Shopping', label: 'Personal & Shopping', color: '#ec4899' },
-      { id: 'Healthcare & Other', label: 'Healthcare & Other', color: '#64748b' }
+      { id: 'daily_travel', name: 'Daily Travel Fare', color: '#2563eb', defaultLimit: 4000 },
+      { id: 'food_dining', name: 'Food & Daily Meals', color: '#10b981', defaultLimit: 8000 },
+      { id: 'bills_utilities', name: 'Bills & Connectivity', color: '#f59e0b', defaultLimit: 4000 },
+      { id: 'housing_rent', name: 'Rent & Household', color: '#8b5cf6', defaultLimit: 12000 },
+      { id: 'shopping_personal', name: 'Personal & Shopping', color: '#ec4899', defaultLimit: 3500 },
+      { id: 'health_education', name: 'Health & Education', color: '#06b6d4', defaultLimit: 3000 },
+      { id: 'other_expense', name: 'Other Expenses', color: '#64748b', defaultLimit: 2000 }
     ];
 
     const INCOME_CATEGORIES = [
-      { id: 'Salary / Stipend', label: 'Salary / Stipend' },
-      { id: 'Freelance / Tuition', label: 'Freelance / Tuition' },
-      { id: 'Allowance / Gift', label: 'Allowance / Gift' },
-      { id: 'Other Income', label: 'Other Income' }
+      { id: 'salary_allowance', name: 'Salary / Allowance', color: '#10b981' },
+      { id: 'freelance_side', name: 'Freelance / Tuition', color: '#3b82f6' },
+      { id: 'bonus_gift', name: 'Bonus / Gift', color: '#f59e0b' },
+      { id: 'other_income', name: 'Other Income', color: '#8b5cf6' }
     ];
 
-    const WALLETS = [
-      { id: 'Cash', label: 'Cash', badgeClass: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800', accent: 'text-emerald-600 dark:text-emerald-400' },
-      { id: 'bKash', label: 'bKash', badgeClass: 'bg-pink-50 text-pink-700 dark:bg-pink-950/80 dark:text-pink-300 border-pink-200 dark:border-pink-800', accent: 'text-pink-600 dark:text-pink-400' },
-      { id: 'Nagad', label: 'Nagad', badgeClass: 'bg-orange-50 text-orange-700 dark:bg-orange-950/80 dark:text-orange-300 border-orange-200 dark:border-orange-800', accent: 'text-orange-600 dark:text-orange-400' },
-      { id: 'Bank / Card', label: 'Bank / Card', badgeClass: 'bg-blue-50 text-blue-700 dark:bg-blue-950/80 dark:text-blue-300 border-blue-200 dark:border-blue-800', accent: 'text-blue-600 dark:text-blue-400' },
-      { id: 'RapidPass', label: 'RapidPass / MRT', badgeClass: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800', accent: 'text-indigo-600 dark:text-indigo-400' }
-    ];
+    const ALL_CATEGORIES_MAP = {};
+    EXPENSE_CATEGORIES.forEach(c => { ALL_CATEGORIES_MAP[c.id] = { ...c, type: 'expense' }; });
+    INCOME_CATEGORIES.forEach(c => { ALL_CATEGORIES_MAP[c.id] = { ...c, type: 'income' }; });
+    ALL_CATEGORIES_MAP['wallet_transfer'] = { id: 'wallet_transfer', name: 'Wallet Transfer', color: '#4f46e5', type: 'transfer' };
 
-    const USERS_DB_KEY = 'takaflow_otp_users_db';
-    const ACTIVE_USER_KEY = 'takaflow_active_user';
-    const PROFILES_LIST_KEY = 'takaflow_saved_profiles';
+    // =========================================================================
+    // GLOBAL APPLICATION STATE
+    // =========================================================================
+    let currentUser = null;
+    let authTabMode = 'login'; // 'login' | 'signup' | 'forgot'
+    let pendingOtpState = null;
+    let otpCountdownTimer = null;
 
-    // Permanently configured EmailJS credentials for real inbox OTP delivery
-    const DEFAULT_EMAILJS_CONFIG = {
-      publicKey: 'BHCNZHNqe_9LTfNlc',
-      serviceId: 'service_knp3in4',
-      templateId: 'template_vgmvwlg'
+    let appState = {
+      selectedYear: 2026,
+      selectedMonthIndex: 11, // December
+      activeView: 'monthly',
+      transactions: [],
+      monthlyLimits: {}, // key: "YYYY-MM" -> { categoryId: amount }
+      savingsGoals: []
     };
 
-    function getEmailJsConfig() {
-      return DEFAULT_EMAILJS_CONFIG;
-    }
+    let budgetBarChart = null;
+    let expenseDonutChart = null;
+    let backlogTrendChart = null;
 
-    function createFreshZeroState() {
-      const now = new Date();
-      return {
-        selectedYear: now.getFullYear(),
-        selectedMonth: now.getMonth(),
-        activeView: 'monthly',
-        monthsData: {},
-        savingsGoals: []
-      };
-    }
-
-    let currentUser = null;
-    let authMode = 'login'; // 'login' | 'signup' | 'forgot'
-
-    let pendingOtpState = null;
-    let otpCountdownInterval = null;
-
-    let budgetChartInstance = null;
-    let donutChartInstance = null;
-    let backlogChartInstance = null;
-
-    let appState = createFreshZeroState();
-
-    function getMonthKey(year, monthIndex) {
-      return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
-    }
-
-    function ensureMonthBucket(year, monthIndex) {
-      const key = getMonthKey(year, monthIndex);
-      if (!appState.monthsData[key]) {
-        const limits = {};
-        EXPENSE_CATEGORIES.forEach(cat => { limits[cat.id] = 0; });
-        appState.monthsData[key] = {
-          limits,
-          transactions: []
-        };
-      }
-      return appState.monthsData[key];
-    }
-
+    // =========================================================================
+    // UTILITY HELPERS
+    // =========================================================================
     function formatBDT(amount) {
       const num = Number(amount) || 0;
       const sign = num < 0 ? '-' : '';
-      return `${sign}৳${Math.abs(num).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+      return sign + '৳' + Math.abs(Math.round(num)).toLocaleString('en-IN');
     }
 
-    // =========================================================================
-    // ISOLATED USER DATA STORAGE & RESET HELPERS
-    // =========================================================================
-    function getUserStorageKey(uid) {
-      return `takaflow_budget_data_${uid}`;
+    function getMonthKey(year = appState.selectedYear, monthIdx = appState.selectedMonthIndex) {
+      return `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
     }
 
-    async function loadUserBudgetData(uid) {
-      if (firebaseEnabled && db && auth && auth.currentUser) {
-        try {
-          const docRef = doc(db, 'artifacts', appId, 'users', uid, 'budgetData', 'main');
-          const snap = await getDoc(docRef);
-          if (snap.exists() && snap.data()?.state) {
-            const loaded = snap.data().state;
-            localStorage.setItem(getUserStorageKey(uid), JSON.stringify(loaded));
-            return loaded;
-          }
-        } catch (err) {
-          console.warn('Firestore load fallback to localStorage:', err);
-        }
-      }
-
-      try {
-        const raw = localStorage.getItem(getUserStorageKey(uid));
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed.monthsData === 'object') {
-            return parsed;
-          }
-        }
-      } catch (err) {
-        console.warn('LocalStorage parse fallback:', err);
-      }
-
-      return createFreshZeroState();
-    }
-
-    async function saveUserBudgetData(stateOverride = null) {
-      if (!currentUser || !currentUser.uid) return;
-      const stateToSave = stateOverride || appState;
-      localStorage.setItem(getUserStorageKey(currentUser.uid), JSON.stringify(stateToSave));
-
-      if (firebaseEnabled && db && auth && auth.currentUser) {
-        try {
-          const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'budgetData', 'main');
-          await setDoc(docRef, {
-            state: stateToSave,
-            updatedAt: new Date().toISOString()
-          });
-        } catch (err) {
-          console.warn('Firestore save fallback (saved locally):', err);
-        }
-      }
-    }
-
-    window.confirmResetToZero = function () {
-      openConfirmModal(
-        'Reset All Data to ৳0?',
-        'This will permanently clear all transactions, wallet balances, category limits, and savings goals for your current account back to ৳0.',
-        async () => {
-          appState = createFreshZeroState();
-          document.getElementById('year-selector').value = String(appState.selectedYear);
-          await saveUserBudgetData();
-          syncDateInputToSelectedMonth();
-          renderMonthStrip();
-          refreshAllViews();
-          showToast('All data has been reset to ৳0.');
-        }
-      );
-    };
-
-    // =========================================================================
-    // TOAST & CONFIRMATION MODAL HELPERS
-    // =========================================================================
-    window.showToast = function (message, type = 'success') {
+    function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const bg = type === 'error'
+      if (!container) return;
+      const toast = document.createElement('div');
+      const colors = type === 'error'
         ? 'bg-rose-600 text-white'
-        : type === 'warning'
-        ? 'bg-amber-600 text-white'
-        : 'bg-slate-900 dark:bg-slate-800 text-white border border-slate-700';
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg transition-all duration-300 ${bg}`;
-      el.textContent = message;
-      container.appendChild(el);
+        : type === 'info'
+          ? 'bg-slate-800 text-white'
+          : 'bg-emerald-600 text-white';
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg ${colors} transition-all duration-200`;
+      toast.textContent = message;
+      container.appendChild(toast);
       setTimeout(() => {
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 300);
-      }, 3200);
-    };
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 220);
+      }, 2800);
+    }
 
-    function openConfirmModal(title, message, onConfirm) {
+    function showConfirmDialog(title, message, onConfirm) {
       const modal = document.getElementById('confirm-modal');
       document.getElementById('confirm-title').textContent = title;
       document.getElementById('confirm-message').textContent = message;
@@ -1091,389 +1011,423 @@
       };
     }
 
-    // =========================================================================
-    // AUTHENTICATION TAB & EMAIL OTP VERIFICATION HANDLERS
-    // =========================================================================
-    async function hashPasswordSHA256(email, rawPassword) {
-      const salted = `takaflow_v1:${email.trim().toLowerCase()}:${rawPassword}`;
-      const encoded = new TextEncoder().encode(salted);
-      const hashBuffer = await window.crypto.subtle.digest('SHA-256', encoded);
-      return Array.from(new Uint8Array(hashBuffer))
-        .map(b => b.toString(16).padStart(2, '0'))
-        .join('');
+    async function hashPasswordSHA256(email, password) {
+      const normalized = `${email.trim().toLowerCase()}::takaflow_salt_v1::${password}`;
+      const encoder = new TextEncoder();
+      const data = encoder.encode(normalized);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
+    function getDefaultLimitsForMonth() {
+      const obj = {};
+      EXPENSE_CATEGORIES.forEach(c => { obj[c.id] = c.defaultLimit; });
+      return obj;
+    }
+
+    function ensureMonthLimits(monthKey) {
+      if (!appState.monthlyLimits[monthKey]) {
+        appState.monthlyLimits[monthKey] = getDefaultLimitsForMonth();
+      }
+      return appState.monthlyLimits[monthKey];
+    }
+
+    // =========================================================================
+    // LOCAL & FIRESTORE USER ACCOUNT DIRECTORY + BUDGET DATA STORAGE
+    // =========================================================================
+    function getLocalUsersMap() {
+      try {
+        return JSON.parse(localStorage.getItem('takaflow_users_db') || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveLocalUsersMap(map) {
+      localStorage.setItem('takaflow_users_db', JSON.stringify(map));
+    }
+
+    function emailToDocKey(email) {
+      return email.trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
+    }
+
+    async function fetchUserAccountRecord(email) {
+      const cleanEmail = email.trim().toLowerCase();
+      const localMap = getLocalUsersMap();
+      if (localMap[cleanEmail]) return localMap[cleanEmail];
+
+      if (firebaseEnabled && db && auth) {
+        try {
+          if (!auth.currentUser) {
+            await signInAnonymously(auth);
+          }
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailToDocKey(cleanEmail));
+          const snap = await getDoc(ref);
+          if (snap.exists()) {
+            const record = snap.data();
+            localMap[cleanEmail] = record;
+            saveLocalUsersMap(localMap);
+            return record;
+          }
+        } catch (err) {
+          console.warn('Cloud account lookup skipped:', err);
+        }
+      }
+      return null;
+    }
+
+    async function saveUserAccountRecord(record) {
+      const cleanEmail = record.email.trim().toLowerCase();
+      const localMap = getLocalUsersMap();
+      localMap[cleanEmail] = record;
+      saveLocalUsersMap(localMap);
+
+      if (firebaseEnabled && db && auth) {
+        try {
+          if (!auth.currentUser) {
+            await signInAnonymously(auth);
+          }
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailToDocKey(cleanEmail));
+          await setDoc(ref, record, { merge: true });
+        } catch (err) {
+          console.warn('Cloud account save skipped:', err);
+        }
+      }
+    }
+
+    async function loadUserBudgetData(uid) {
+      const localStorageKey = `takaflow_budget_${uid}`;
+      let loaded = null;
+
+      if (firebaseEnabled && db && auth && auth.currentUser) {
+        try {
+          const docRef = doc(db, 'artifacts', appId, 'users', uid, 'budgetData', 'main');
+          const snap = await getDoc(docRef);
+          if (snap.exists()) {
+            loaded = snap.data();
+          }
+        } catch (err) {
+          console.warn('Firestore load fallback to localStorage:', err);
+        }
+      }
+
+      if (!loaded) {
+        try {
+          const raw = localStorage.getItem(localStorageKey);
+          if (raw) loaded = JSON.parse(raw);
+        } catch (e) {
+          console.warn('Local parse error:', e);
+        }
+      }
+
+      appState.transactions = Array.isArray(loaded?.transactions) ? loaded.transactions : [];
+      appState.monthlyLimits = (loaded?.monthlyLimits && typeof loaded.monthlyLimits === 'object') ? loaded.monthlyLimits : {};
+      appState.savingsGoals = Array.isArray(loaded?.savingsGoals) ? loaded.savingsGoals : [];
+
+      ensureMonthLimits(getMonthKey());
+    }
+
+    async function saveUserBudgetData() {
+      if (!currentUser) return;
+      const payload = {
+        transactions: appState.transactions,
+        monthlyLimits: appState.monthlyLimits,
+        savingsGoals: appState.savingsGoals,
+        updatedAt: new Date().toISOString()
+      };
+
+      localStorage.setItem(`takaflow_budget_${currentUser.uid}`, JSON.stringify(payload));
+
+      if (firebaseEnabled && db && auth && auth.currentUser) {
+        try {
+          const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'budgetData', 'main');
+          await setDoc(docRef, payload, { merge: true });
+        } catch (err) {
+          console.warn('Firestore background sync error:', err);
+        }
+      }
+    }
+
+    // =========================================================================
+    // AUTHENTICATION FLOW (PASSWORD, CONDITIONAL OTP & GOOGLE SIGN-IN)
+    // =========================================================================
     function showAuthError(msg) {
       const box = document.getElementById('auth-error-box');
+      if (!msg) {
+        box.classList.add('hidden');
+        box.textContent = '';
+        return;
+      }
       box.textContent = msg;
       box.classList.remove('hidden');
     }
 
-    function generateSixDigitOtp() {
-      const array = new Uint32Array(1);
-      window.crypto.getRandomValues(array);
-      return String(100000 + (array[0] % 900000));
-    }
-
-    function startOtpCountdown(expiresAt) {
-      if (otpCountdownInterval) clearInterval(otpCountdownInterval);
-      const timerLabel = document.getElementById('otp-timer-label');
-      const updateTimer = () => {
-        const remainingMs = Math.max(0, expiresAt - Date.now());
-        const totalSec = Math.floor(remainingMs / 1000);
-        const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
-        const secs = String(totalSec % 60).padStart(2, '0');
-        timerLabel.textContent = remainingMs > 0 ? `Expires in ${mins}:${secs}` : 'OTP Expired';
-        if (remainingMs <= 0 && otpCountdownInterval) {
-          clearInterval(otpCountdownInterval);
-        }
-      };
-      updateTimer();
-      otpCountdownInterval = setInterval(updateTimer, 1000);
-    }
-
     window.setAuthTab = function (mode) {
-      authMode = mode;
-      document.getElementById('auth-error-box').classList.add('hidden');
-      window.resetOtpFlow();
-      const loginTab = document.getElementById('auth-tab-login');
-      const signupTab = document.getElementById('auth-tab-signup');
-      const nameGroup = document.getElementById('auth-name-group');
-      const passwordGroup = document.getElementById('auth-password-group');
-      const passwordInput = document.getElementById('auth-password');
-      const passwordLabel = document.getElementById('auth-password-label');
-      const forgotLink = document.getElementById('forgot-password-link');
-      const backWrapper = document.getElementById('back-to-login-wrapper');
-      const submitBtn = document.getElementById('auth-submit-btn');
+      authTabMode = mode;
+      showAuthError('');
 
-      if (mode === 'signup') {
-        signupTab.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition';
-        loginTab.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition';
-        nameGroup.classList.remove('hidden');
-        passwordGroup.classList.remove('hidden');
-        passwordInput.required = true;
-        passwordInput.placeholder = 'Create a password (min 4 chars)';
-        passwordLabel.textContent = 'Create Password';
-        forgotLink.classList.add('hidden');
-        backWrapper.classList.add('hidden');
-        submitBtn.innerHTML = '<span>Verify Email with OTP & Create Account</span>';
-      } else if (mode === 'forgot') {
-        loginTab.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition';
-        signupTab.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition';
+      const tabLogin = document.getElementById('auth-tab-login');
+      const tabSignup = document.getElementById('auth-tab-signup');
+      const nameGroup = document.getElementById('auth-name-group');
+      const passGroup = document.getElementById('auth-password-group');
+      const passLabel = document.getElementById('auth-password-label');
+      const passInput = document.getElementById('auth-password');
+      const forgotLink = document.getElementById('forgot-password-link');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const backToLogin = document.getElementById('back-to-login-wrapper');
+
+      document.getElementById('auth-form').classList.remove('hidden');
+      document.getElementById('otp-verify-form').classList.add('hidden');
+
+      if (mode === 'login') {
+        tabLogin.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition';
+        tabSignup.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition';
         nameGroup.classList.add('hidden');
-        passwordGroup.classList.add('hidden');
-        passwordInput.required = false;
-        backWrapper.classList.remove('hidden');
-        submitBtn.innerHTML = '<span>Send Password Reset OTP</span>';
-      } else {
-        loginTab.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition';
-        signupTab.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition';
-        nameGroup.classList.add('hidden');
-        passwordGroup.classList.remove('hidden');
-        passwordInput.required = true;
-        passwordInput.placeholder = 'Enter your password';
-        passwordLabel.textContent = 'Password';
+        passGroup.classList.remove('hidden');
+        passLabel.textContent = 'Password';
+        passInput.required = true;
         forgotLink.classList.remove('hidden');
-        backWrapper.classList.add('hidden');
+        backToLogin.classList.add('hidden');
         submitBtn.innerHTML = '<span>Sign In</span>';
+      } else if (mode === 'signup') {
+        tabSignup.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition';
+        tabLogin.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 transition';
+        nameGroup.classList.remove('hidden');
+        passGroup.classList.remove('hidden');
+        passLabel.textContent = 'Create Password';
+        passInput.required = true;
+        forgotLink.classList.add('hidden');
+        backToLogin.classList.add('hidden');
+        submitBtn.innerHTML = '<span>Send Verification OTP</span>';
+      } else if (mode === 'forgot') {
+        nameGroup.classList.add('hidden');
+        passGroup.classList.add('hidden');
+        passInput.required = false;
+        forgotLink.classList.add('hidden');
+        backToLogin.classList.remove('hidden');
+        submitBtn.innerHTML = '<span>Send Password Reset OTP</span>';
       }
     };
 
-    window.resetOtpFlow = function () {
-      pendingOtpState = null;
-      if (otpCountdownInterval) clearInterval(otpCountdownInterval);
-      document.getElementById('auth-error-box').classList.add('hidden');
-      document.getElementById('otp-verify-form').classList.add('hidden');
-      document.getElementById('auth-form').classList.remove('hidden');
-      document.getElementById('otp-code-input').value = '';
-      document.getElementById('otp-new-password').value = '';
-    };
-
-    async function dispatchOtpForEmail(email, fullName, password, purpose = 'signup') {
-      const usersDb = JSON.parse(localStorage.getItem(USERS_DB_KEY) || '{}');
-      const existing = usersDb[email];
-      const resolvedName = fullName || (existing && existing.name) || email.split('@')[0];
-      const code = generateSixDigitOtp();
-      const expiresAt = Date.now() + 5 * 60 * 1000;
-
+    async function dispatchOtpForEmail(email, purpose, payloadData) {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
       pendingOtpState = {
-        email,
-        name: resolvedName,
-        password,
-        purpose,
+        email: email.trim().toLowerCase(),
         code,
-        expiresAt
+        purpose, // 'signup' | 'forgot'
+        expiresAt: Date.now() + 5 * 60 * 1000,
+        ...payloadData
       };
 
-      const submitBtn = document.getElementById('auth-submit-btn');
-      const originalBtnHtml = submitBtn.innerHTML;
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = '<span>Sending OTP...</span>';
+      document.getElementById('auth-form').classList.add('hidden');
+      document.getElementById('otp-verify-form').classList.remove('hidden');
+      document.getElementById('otp-target-email').textContent = pendingOtpState.email;
+      document.getElementById('otp-code-input').value = '';
+      document.getElementById('otp-demo-code').textContent = code;
 
-      const emailJsCfg = getEmailJsConfig();
-      let sentViaEmailJs = false;
-
-      if (emailJsCfg && emailJsCfg.publicKey && emailJsCfg.serviceId && emailJsCfg.templateId && typeof emailjs !== 'undefined') {
-        try {
-          emailjs.init({ publicKey: emailJsCfg.publicKey });
-          await emailjs.send(emailJsCfg.serviceId, emailJsCfg.templateId, {
-            to_email: email,
-            email: email,
-            user_email: email,
-            to_name: resolvedName,
-            otp_code: code,
-            passcode: code,
-            code: code
-          });
-          sentViaEmailJs = true;
-        } catch (err) {
-          console.error('EmailJS send failed:', err);
-          showAuthError(`EmailJS delivery failed (${err?.text || err?.message || 'Check keys'}). Using fallback code below.`);
-        }
-      }
-
-      submitBtn.disabled = false;
-      submitBtn.innerHTML = originalBtnHtml;
-
-      document.getElementById('otp-target-email').textContent = email;
-      const previewBanner = document.getElementById('otp-preview-banner');
-      const inboxNotice = document.getElementById('otp-inbox-notice');
       const newPassGroup = document.getElementById('otp-new-password-group');
       const newPassInput = document.getElementById('otp-new-password');
-      const verifySubmitBtn = document.getElementById('otp-verify-submit-btn');
+      const verifyBtn = document.getElementById('otp-verify-submit-btn');
 
       if (purpose === 'forgot') {
         newPassGroup.classList.remove('hidden');
         newPassInput.required = true;
-        verifySubmitBtn.textContent = 'Reset Password & Sign In';
+        newPassInput.value = '';
+        verifyBtn.textContent = 'Verify OTP & Update Password';
       } else {
         newPassGroup.classList.add('hidden');
         newPassInput.required = false;
-        verifySubmitBtn.textContent = 'Verify OTP & Create Account';
+        verifyBtn.textContent = 'Verify OTP & Create Account';
       }
 
-      if (sentViaEmailJs) {
-        previewBanner.classList.add('hidden');
-        inboxNotice.classList.remove('hidden');
-        showToast(`6-digit OTP emailed to ${email}!`);
-      } else {
-        document.getElementById('otp-demo-code').textContent = code;
-        previewBanner.classList.remove('hidden');
-        inboxNotice.classList.add('hidden');
-        showToast('OTP generated.');
-      }
+      startOtpTimer();
 
-      document.getElementById('auth-form').classList.add('hidden');
-      document.getElementById('otp-verify-form').classList.remove('hidden');
-      document.getElementById('otp-code-input').value = '';
-      document.getElementById('otp-code-input').focus();
-      startOtpCountdown(expiresAt);
-    }
-
-    async function ensureCloudSession() {
-      if (firebaseEnabled && auth && !auth.currentUser) {
-        try {
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
-          }
-        } catch (err) {
-          console.warn('Cloud session fallback to local storage:', err);
+      // Send via EmailJS
+      try {
+        if (window.emailjs && EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID) {
+          await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+            to_email: pendingOtpState.email,
+            user_email: pendingOtpState.email,
+            email: pendingOtpState.email,
+            otp_code: code,
+            passcode: code,
+            app_name: 'TakaFlow BDT'
+          });
+          document.getElementById('otp-inbox-notice').classList.remove('hidden');
+          document.getElementById('otp-preview-banner').classList.add('hidden');
+          showToast(`6-digit OTP sent to ${pendingOtpState.email}`);
+        } else {
+          document.getElementById('otp-preview-banner').classList.remove('hidden');
         }
+      } catch (err) {
+        console.warn('EmailJS delivery fallback:', err);
+        document.getElementById('otp-preview-banner').classList.remove('hidden');
+        showToast('OTP ready (check fallback preview if inbox delayed)', 'info');
       }
     }
+
+    function startOtpTimer() {
+      if (otpCountdownTimer) clearInterval(otpCountdownTimer);
+      const label = document.getElementById('otp-timer-label');
+      otpCountdownTimer = setInterval(() => {
+        if (!pendingOtpState) {
+          clearInterval(otpCountdownTimer);
+          return;
+        }
+        const remaining = Math.max(0, Math.floor((pendingOtpState.expiresAt - Date.now()) / 1000));
+        const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
+        const secs = String(remaining % 60).padStart(2, '0');
+        label.textContent = remaining > 0 ? `Expires in ${mins}:${secs}` : 'Expired';
+        if (remaining === 0) clearInterval(otpCountdownTimer);
+      }, 1000);
+    }
+
+    window.resetOtpFlow = function () {
+      pendingOtpState = null;
+      if (otpCountdownTimer) clearInterval(otpCountdownTimer);
+      showAuthError('');
+      setAuthTab(authTabMode);
+    };
+
+    window.resendEmailOtp = async function () {
+      if (!pendingOtpState) return;
+      await dispatchOtpForEmail(pendingOtpState.email, pendingOtpState.purpose, {
+        name: pendingOtpState.name,
+        passwordHash: pendingOtpState.passwordHash
+      });
+    };
 
     document.getElementById('auth-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      document.getElementById('auth-error-box').classList.add('hidden');
-      const email = document.getElementById('auth-email').value.trim().toLowerCase();
-      const fullName = document.getElementById('auth-name').value.trim();
-      const password = document.getElementById('auth-password').value;
+      showAuthError('');
 
-      if (!email || !email.includes('@')) {
+      const email = document.getElementById('auth-email').value.trim().toLowerCase();
+      const password = document.getElementById('auth-password').value;
+      const name = document.getElementById('auth-name').value.trim();
+
+      if (!email) {
         showAuthError('Please enter a valid email address.');
         return;
       }
 
-      const usersDb = JSON.parse(localStorage.getItem(USERS_DB_KEY) || '{}');
-      let existingUser = usersDb[email];
-
-      // Also check Firestore cloud directory so email+password accounts sync across devices
-      if (!existingUser && firebaseEnabled && db) {
-        await ensureCloudSession();
-        try {
-          const emailKey = email.replace(/[^a-zA-Z0-9]/g, '_');
-          const cloudUserSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailKey));
-          if (cloudUserSnap.exists()) {
-            existingUser = cloudUserSnap.data();
-            usersDb[email] = existingUser;
-            localStorage.setItem(USERS_DB_KEY, JSON.stringify(usersDb));
-          }
-        } catch (err) {
-          console.warn('Cloud user lookup skipped:', err);
-        }
-      }
-
-      // 1. Standard Password Login (No OTP required)
-      if (authMode === 'login') {
-        if (!existingUser) {
-          showAuthError('No account found for this email. Switch to "Create Account" to register and verify via OTP.');
+      if (authTabMode === 'login') {
+        const record = await fetchUserAccountRecord(email);
+        if (!record) {
+          showAuthError('No account found for this email. Switch to "Create Account" to register.');
           return;
         }
-        if (!existingUser.passwordHash && !existingUser.password) {
-          showAuthError('This account does not have a password set yet. Click "Forgot password?" to set one via OTP.');
+        const inputHash = await hashPasswordSHA256(email, password);
+        const validHash = record.passwordHash && record.passwordHash === inputHash;
+        const validLegacy = !record.passwordHash && record.password === password;
+
+        if (!validHash && !validLegacy) {
+          showAuthError('Incorrect password. Try again or click "Forgot password?".');
           return;
         }
 
-        const enteredHash = await hashPasswordSHA256(email, password);
-        const isHashMatch = existingUser.passwordHash && existingUser.passwordHash === enteredHash;
-        const isLegacyMatch = !existingUser.passwordHash && existingUser.password === password;
-
-        if (!isHashMatch && !isLegacyMatch) {
-          showAuthError('Incorrect password. Please try again or click "Forgot password?".');
-          return;
-        }
-
-        await ensureCloudSession();
-
-        // Automatically upgrade any legacy plain-text record to SHA-256 hash
-        if (isLegacyMatch) {
-          const upgradedRecord = {
-            uid: existingUser.uid,
-            email: existingUser.email,
-            name: existingUser.name,
-            passwordHash: enteredHash
-          };
-          usersDb[email] = upgradedRecord;
-          localStorage.setItem(USERS_DB_KEY, JSON.stringify(usersDb));
-          if (firebaseEnabled && db && auth && auth.currentUser) {
-            try {
-              const emailKey = email.replace(/[^a-zA-Z0-9]/g, '_');
-              await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailKey), upgradedRecord);
-            } catch (err) {
-              console.warn('Cloud account hash migration notice:', err);
-            }
-          }
+        // Upgrade legacy plain-text record to SHA-256 hash automatically
+        if (validLegacy) {
+          record.passwordHash = inputHash;
+          delete record.password;
+          await saveUserAccountRecord(record);
         }
 
         await completeUserLogin({
-          uid: existingUser.uid,
-          name: existingUser.name,
-          email: existingUser.email,
-          photoURL: '',
-          provider: 'password'
+          uid: record.uid || `email_${emailToDocKey(email)}`,
+          name: record.name || email.split('@')[0],
+          email,
+          photoURL: ''
         });
-        return;
-      }
-
-      // 2. New Account Registration -> Requires Email OTP Verification
-      if (authMode === 'signup') {
-        if (existingUser && (existingUser.passwordHash || existingUser.password)) {
-          showAuthError('An account with this email already exists. Please sign in with your password or reset it.');
-          return;
-        }
+      } else if (authTabMode === 'signup') {
         if (!password || password.length < 4) {
-          showAuthError('Please create a password with at least 4 characters.');
+          showAuthError('Please choose a password with at least 4 characters.');
           return;
         }
-        await dispatchOtpForEmail(email, fullName, password, 'signup');
-        return;
-      }
-
-      // 3. Forgot Password -> Requires Email OTP Verification
-      if (authMode === 'forgot') {
-        if (!existingUser) {
-          showAuthError('No account found with this email address. Please create a new account first.');
+        const existing = await fetchUserAccountRecord(email);
+        if (existing) {
+          showAuthError('An account with this email already exists. Please Sign In instead.');
           return;
         }
-        await dispatchOtpForEmail(email, existingUser.name, '', 'forgot');
+        const passwordHash = await hashPasswordSHA256(email, password);
+        await dispatchOtpForEmail(email, 'signup', {
+          name: name || email.split('@')[0],
+          passwordHash
+        });
+      } else if (authTabMode === 'forgot') {
+        const existing = await fetchUserAccountRecord(email);
+        if (!existing) {
+          showAuthError('No account found for this email address.');
+          return;
+        }
+        await dispatchOtpForEmail(email, 'forgot', {
+          existingRecord: existing
+        });
       }
     });
-
-    window.resendEmailOtp = async function () {
-      if (!pendingOtpState) return;
-      await dispatchOtpForEmail(pendingOtpState.email, pendingOtpState.name, pendingOtpState.password, pendingOtpState.purpose);
-    };
 
     document.getElementById('otp-verify-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      document.getElementById('auth-error-box').classList.add('hidden');
+      showAuthError('');
+      if (!pendingOtpState) return;
 
-      if (!pendingOtpState) {
-        showAuthError('Session expired. Please request a new OTP.');
-        return;
-      }
-
-      const enteredCode = document.getElementById('otp-code-input').value.trim();
+      const entered = document.getElementById('otp-code-input').value.trim();
       if (Date.now() > pendingOtpState.expiresAt) {
-        showAuthError('This OTP has expired. Click "Resend OTP" to generate a new code.');
+        showAuthError('This OTP has expired. Click "Resend OTP" to get a new code.');
+        return;
+      }
+      if (entered !== pendingOtpState.code) {
+        showAuthError('Invalid 6-digit OTP code. Please check and try again.');
         return;
       }
 
-      if (enteredCode !== pendingOtpState.code) {
-        showAuthError('Incorrect 6-digit OTP code. Please check and try again.');
-        return;
-      }
+      const { email, purpose } = pendingOtpState;
 
-      const { email, name, password, purpose } = pendingOtpState;
-      let finalPassword = password;
-
-      if (purpose === 'forgot') {
+      if (purpose === 'signup') {
+        const uid = `email_${emailToDocKey(email)}`;
+        const newRecord = {
+          uid,
+          name: pendingOtpState.name || email.split('@')[0],
+          email,
+          passwordHash: pendingOtpState.passwordHash,
+          createdAt: new Date().toISOString()
+        };
+        await saveUserAccountRecord(newRecord);
+        pendingOtpState = null;
+        await completeUserLogin({ uid, name: newRecord.name, email, photoURL: '' });
+        showToast('Account verified & created!');
+      } else if (purpose === 'forgot') {
         const newPass = document.getElementById('otp-new-password').value;
         if (!newPass || newPass.length < 4) {
-          showAuthError('Please enter a new password with at least 4 characters.');
+          showAuthError('Please enter a new password (minimum 4 characters).');
           return;
         }
-        finalPassword = newPass;
+        const newHash = await hashPasswordSHA256(email, newPass);
+        const updatedRecord = {
+          ...(pendingOtpState.existingRecord || {}),
+          uid: pendingOtpState.existingRecord?.uid || `email_${emailToDocKey(email)}`,
+          name: pendingOtpState.existingRecord?.name || email.split('@')[0],
+          email,
+          passwordHash: newHash,
+          updatedAt: new Date().toISOString()
+        };
+        delete updatedRecord.password;
+        await saveUserAccountRecord(updatedRecord);
+        pendingOtpState = null;
+        await completeUserLogin({
+          uid: updatedRecord.uid,
+          name: updatedRecord.name,
+          email,
+          photoURL: ''
+        });
+        showToast('Password updated & signed in!');
       }
-
-      if (otpCountdownInterval) clearInterval(otpCountdownInterval);
-      pendingOtpState = null;
-
-      await ensureCloudSession();
-
-      const usersDb = JSON.parse(localStorage.getItem(USERS_DB_KEY) || '{}');
-      const existing = usersDb[email];
-      const emailUid = (existing && existing.uid) || ('user_' + btoa(unescape(encodeURIComponent(email))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20));
-      const hashedPassword = await hashPasswordSHA256(email, finalPassword);
-
-      const accountRecord = {
-        uid: emailUid,
-        email,
-        name: name || (existing && existing.name) || email.split('@')[0],
-        passwordHash: hashedPassword
-      };
-      usersDb[email] = accountRecord;
-      localStorage.setItem(USERS_DB_KEY, JSON.stringify(usersDb));
-
-      // Mirror hashed account credentials to Firestore so password login works across all devices
-      if (firebaseEnabled && db && auth && auth.currentUser) {
-        try {
-          const emailKey = email.replace(/[^a-zA-Z0-9]/g, '_');
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailKey), accountRecord);
-        } catch (err) {
-          console.warn('Cloud account sync notice:', err);
-        }
-      }
-
-      if (purpose === 'forgot') {
-        showToast('Password updated! Signing you in...');
-      }
-
-      await completeUserLogin({
-        uid: accountRecord.uid,
-        name: accountRecord.name,
-        email: accountRecord.email,
-        photoURL: '',
-        provider: 'password'
-      });
     });
 
     window.handleGoogleSignIn = async function () {
-      document.getElementById('auth-error-box').classList.add('hidden');
+      showAuthError('');
       if (!firebaseEnabled || !auth || !googleProvider) {
-        showAuthError('Firebase Google Sign-In is not initialized.');
+        showAuthError('Firebase is not initialized. Please check your configuration.');
         return;
       }
       const btn = document.getElementById('google-signin-btn');
@@ -1487,16 +1441,14 @@
         await completeUserLogin({
           uid: u.uid,
           name: u.displayName || (u.email ? u.email.split('@')[0] : 'Google User'),
-          email: u.email || '',
-          photoURL: u.photoURL || '',
-          provider: 'google'
+          email: u.email || 'google-user@takaflow.app',
+          photoURL: u.photoURL || ''
         });
+        showToast('Signed in with Google (Cloud Sync Active)');
       } catch (err) {
         if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
-          await signInWithRedirect(auth, googleProvider);
-          return;
-        }
-        if (err && err.code === 'auth/unauthorized-domain') {
+          showAuthError('Your browser blocked the Google Sign-In popup. Please allow pop-ups for this site in your browser settings (or turn off Brave Shields for this site) and tap "Continue with Google" again.');
+        } else if (err && err.code === 'auth/unauthorized-domain') {
           showAuthError('Domain not authorized yet: Add "ray-ed101.github.io" in Firebase Console → Authentication → Settings → Authorized domains.');
         } else if (err && err.code === 'auth/operation-not-allowed') {
           showAuthError('Enable Google Sign-In in Firebase Console → Authentication → Sign-in method → Google.');
@@ -1510,129 +1462,87 @@
     };
 
     window.handleGuestQuickLogin = async function () {
-      const guestUid = 'guest_local_workspace';
       await completeUserLogin({
-        uid: guestUid,
+        uid: 'local_guest_user',
         name: 'Guest User',
-        email: 'local-device@takaflow.app',
-        photoURL: '',
-        provider: 'guest'
+        email: 'guest@local.device',
+        photoURL: ''
       });
+      showToast('Started fresh local workspace (৳0)');
     };
 
-    window.handleSignOut = async function () {
-      try {
-        if (firebaseEnabled && auth && auth.currentUser) {
-          await signOut(auth);
-        }
-      } catch (e) {
-        console.warn('Sign out notice:', e);
+    async function completeUserLogin(userProfile) {
+      currentUser = userProfile;
+      localStorage.setItem('takaflow_active_session', JSON.stringify(userProfile));
+
+      // Save to recent device profiles
+      const recent = JSON.parse(localStorage.getItem('takaflow_recent_profiles') || '[]')
+        .filter(p => p.uid !== userProfile.uid);
+      recent.unshift(userProfile);
+      localStorage.setItem('takaflow_recent_profiles', JSON.stringify(recent.slice(0, 4)));
+
+      // Update header UI
+      document.getElementById('user-display-name').textContent = userProfile.name;
+      document.getElementById('menu-user-name').textContent = userProfile.name;
+      document.getElementById('menu-user-email').textContent = userProfile.email;
+      document.getElementById('menu-user-uid').textContent = `ID: ${userProfile.uid}`;
+
+      const initialEl = document.getElementById('user-avatar-initial');
+      const imgEl = document.getElementById('user-avatar-img');
+      if (userProfile.photoURL) {
+        imgEl.src = userProfile.photoURL;
+        imgEl.classList.remove('hidden');
+        initialEl.classList.add('hidden');
+      } else {
+        initialEl.textContent = (userProfile.name || 'U').charAt(0).toUpperCase();
+        initialEl.classList.remove('hidden');
+        imgEl.classList.add('hidden');
       }
-      currentUser = null;
-      localStorage.removeItem(ACTIVE_USER_KEY);
-      window.setAuthTab('login');
-      renderSavedProfilesList();
-      document.getElementById('auth-screen').classList.remove('hidden');
-      showToast('Signed out.');
-    };
 
-    function registerProfileInDeviceList(userObj) {
-      const list = JSON.parse(localStorage.getItem(PROFILES_LIST_KEY) || '[]');
-      const filtered = list.filter(u => u.uid !== userObj.uid);
-      filtered.unshift({
-        uid: userObj.uid,
-        name: userObj.name,
-        email: userObj.email,
-        photoURL: userObj.photoURL || '',
-        provider: userObj.provider || 'email-otp'
-      });
-      localStorage.setItem(PROFILES_LIST_KEY, JSON.stringify(filtered.slice(0, 5)));
+      document.getElementById('auth-screen').classList.add('hidden');
+      await loadUserBudgetData(userProfile.uid);
+      populateCategoryDropdowns();
+      syncDateInputToSelectedMonth();
+      renderAll();
     }
 
+    window.handleSignOut = async function () {
+      localStorage.removeItem('takaflow_active_session');
+      currentUser = null;
+      if (firebaseEnabled && auth) {
+        try { await signOut(auth); } catch (e) {}
+      }
+      renderSavedProfilesList();
+      document.getElementById('auth-screen').classList.remove('hidden');
+    };
+
     function renderSavedProfilesList() {
-      const list = JSON.parse(localStorage.getItem(PROFILES_LIST_KEY) || '[]');
+      const recent = JSON.parse(localStorage.getItem('takaflow_recent_profiles') || '[]');
       const section = document.getElementById('saved-profiles-section');
-      const container = document.getElementById('saved-profiles-list');
-      if (!list.length) {
+      const list = document.getElementById('saved-profiles-list');
+      if (!recent.length) {
         section.classList.add('hidden');
         return;
       }
       section.classList.remove('hidden');
-      container.innerHTML = list.map(profile => `
-        <button type="button" onclick="quickSwitchProfile('${profile.uid}')" class="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-left transition">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-7 h-7 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0">${(profile.name || 'U').charAt(0).toUpperCase()}</span>
-            <div class="truncate">
-              <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${profile.name}</div>
-              <div class="text-[11px] text-slate-400 truncate">${profile.email}</div>
-            </div>
+      list.innerHTML = recent.map(p => `
+        <button type="button" onclick='quickSwitchProfile(${JSON.stringify(p).replace(/'/g, "&#39;")})' class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/60 border border-slate-200 dark:border-slate-700 text-left transition">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${p.name}</p>
+            <p class="text-[11px] text-slate-500 truncate">${p.email}</p>
           </div>
-          <span class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 shrink-0 ml-2">Switch →</span>
+          <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400 shrink-0 ml-2">Open →</span>
         </button>
       `).join('');
     }
 
-    window.quickSwitchProfile = async function (uid) {
-      const list = JSON.parse(localStorage.getItem(PROFILES_LIST_KEY) || '[]');
-      const target = list.find(u => u.uid === uid);
-      if (target) {
-        await completeUserLogin(target);
-      }
+    window.quickSwitchProfile = async function (profile) {
+      await completeUserLogin(profile);
+      showToast(`Switched to ${profile.name}`);
     };
 
     // =========================================================================
-    // LOCAL BACKUP & DATA IMPORT HANDLERS
-    // =========================================================================
-    window.openBackupModal = function () {
-      const modal = document.getElementById('backup-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    };
-
-    window.closeBackupModal = function () {
-      const modal = document.getElementById('backup-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    };
-
-    window.downloadLocalBackupFile = function () {
-      const payload = JSON.stringify({
-        app: 'TakaFlow BDT',
-        user: currentUser,
-        exportedAt: new Date().toISOString(),
-        data: appState
-      }, null, 2);
-      triggerFileDownload(payload, 'bdt_budget_tracker_data.json', 'application/json');
-      showToast('Exported bdt_budget_tracker_data.json');
-    };
-
-    window.handleImportLocalFile = function (event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          const importedState = parsed.data || parsed;
-          if (!importedState || typeof importedState.monthsData !== 'object') {
-            throw new Error('Invalid TakaFlow backup file format.');
-          }
-          appState = importedState;
-          await saveUserBudgetData(appState);
-          renderMonthStrip();
-          refreshAllViews();
-          closeBackupModal();
-          showToast('Successfully imported local backup!');
-        } catch (err) {
-          showToast('Import failed: ' + err.message, 'error');
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    };
-
-    // =========================================================================
-    // HEADER MENUS, VIEW SWITCHING & MONTH STRIP
+    // NAVIGATION, MONTH STRIP & FORM CONTROLS
     // =========================================================================
     window.toggleUserMenu = function () {
       document.getElementById('user-dropdown-menu').classList.toggle('hidden');
@@ -1642,155 +1552,113 @@
       document.getElementById('user-dropdown-menu').classList.add('hidden');
     };
 
-    document.addEventListener('click', (e) => {
-      const menu = document.getElementById('user-dropdown-menu');
-      if (!menu.classList.contains('hidden') && !e.target.closest('.relative')) {
-        menu.classList.add('hidden');
-      }
-    });
-
-    document.getElementById('theme-toggle').addEventListener('click', () => {
-      const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('takaflow_theme', isDark ? 'dark' : 'light');
-      refreshAllViews();
-    });
-
-    document.getElementById('year-selector').addEventListener('change', async (e) => {
-      appState.selectedYear = parseInt(e.target.value, 10);
-      await saveUserBudgetData();
-      syncDateInputToSelectedMonth();
-      renderMonthStrip();
-      refreshAllViews();
-    });
-
     window.switchView = function (viewName) {
       appState.activeView = viewName;
-      const monthlyView = document.getElementById('monthly-view');
-      const backlogView = document.getElementById('backlog-view');
-      const monthStrip = document.getElementById('month-strip-container');
-      const monthlyBtn = document.getElementById('tab-monthly-btn');
-      const backlogBtn = document.getElementById('tab-backlog-btn');
+      const monthlyEl = document.getElementById('monthly-view');
+      const backlogEl = document.getElementById('backlog-view');
+      const tabMonthly = document.getElementById('tab-monthly-btn');
+      const tabBacklog = document.getElementById('tab-backlog-btn');
 
-      if (viewName === 'backlog') {
-        monthlyView.classList.add('hidden');
-        backlogView.classList.remove('hidden');
-        monthStrip.classList.add('hidden');
-        backlogBtn.className = 'px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm';
-        monthlyBtn.className = 'px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
-        renderBacklogView();
+      if (viewName === 'monthly') {
+        monthlyEl.classList.remove('hidden');
+        backlogEl.classList.add('hidden');
+        tabMonthly.className = 'px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm';
+        tabBacklog.className = 'px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
       } else {
-        backlogView.classList.add('hidden');
-        monthlyView.classList.remove('hidden');
-        monthStrip.classList.remove('hidden');
-        monthlyBtn.className = 'px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm';
-        backlogBtn.className = 'px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
-        renderMonthlyView();
+        monthlyEl.classList.add('hidden');
+        backlogEl.classList.remove('hidden');
+        tabBacklog.className = 'px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm';
+        tabMonthly.className = 'px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+        renderBacklogView();
       }
-    };
-
-    window.selectMonth = async function (monthIdx) {
-      appState.selectedMonth = monthIdx;
-      await saveUserBudgetData();
-      syncDateInputToSelectedMonth();
-      renderMonthStrip();
-      switchView('monthly');
     };
 
     function renderMonthStrip() {
       const container = document.getElementById('month-strip-container');
-      const year = appState.selectedYear;
-      container.innerHTML = SHORT_MONTHS.map((mName, idx) => {
-        const bucket = appState.monthsData[getMonthKey(year, idx)];
-        const hasActivity = bucket && bucket.transactions && bucket.transactions.length > 0;
-        const isSelected = idx === appState.selectedMonth;
-
-        const baseClasses = 'px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shrink-0 border';
-        const stateClasses = isSelected
-          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-          : 'bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800';
-
-        const dotHtml = hasActivity
-          ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-emerald-500'}"></span>`
-          : '';
-
-        return `<button type="button" onclick="selectMonth(${idx})" class="${baseClasses} ${stateClasses}">${mName}${dotHtml}</button>`;
+      container.innerHTML = MONTHS.map((m, idx) => {
+        const active = idx === appState.selectedMonthIndex;
+        const mKey = getMonthKey(appState.selectedYear, idx);
+        const hasTx = appState.transactions.some(t => t.date && t.date.startsWith(mKey));
+        const btnCls = active
+          ? 'bg-blue-600 text-white shadow-sm font-bold'
+          : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold';
+        return `
+          <button type="button" onclick="selectMonth(${idx})" class="px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-1.5 ${btnCls}">
+            <span>${m.slice(0, 3)}</span>
+            ${hasTx ? `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-emerald-300' : 'bg-blue-500'}"></span>` : ''}
+          </button>
+        `;
       }).join('');
     }
 
+    window.selectMonth = function (idx) {
+      appState.selectedMonthIndex = idx;
+      syncDateInputToSelectedMonth();
+      if (appState.activeView !== 'monthly') {
+        switchView('monthly');
+      }
+      renderAll();
+    };
+
     function syncDateInputToSelectedMonth() {
-      const year = appState.selectedYear;
-      const monthStr = String(appState.selectedMonth + 1).padStart(2, '0');
+      const y = appState.selectedYear;
+      const m = String(appState.selectedMonthIndex + 1).padStart(2, '0');
       const today = new Date();
-      const day = (today.getFullYear() === year && today.getMonth() === appState.selectedMonth)
+      const day = (today.getFullYear() === y && today.getMonth() === appState.selectedMonthIndex)
         ? String(today.getDate()).padStart(2, '0')
         : '01';
-      document.getElementById('tx-date').value = `${year}-${monthStr}-${day}`;
+      const dateInput = document.getElementById('tx-date');
+      if (dateInput) dateInput.value = `${y}-${m}-${day}`;
     }
 
-    // =========================================================================
-    // TRANSACTION FORM, CATEGORY DROPDOWNS & QUICK FARE PRESETS
-    // =========================================================================
     function populateCategoryDropdowns() {
       const type = document.getElementById('tx-type').value;
       const catSelect = document.getElementById('tx-category');
-      const list = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
-      catSelect.innerHTML = list.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
-
       const filterSelect = document.getElementById('tx-filter-category');
-      const allCats = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES, { id: 'Wallet Transfer', label: 'Wallet Transfers' }];
-      filterSelect.innerHTML = `<option value="ALL">All Categories</option>` +
-        allCats.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+
+      const list = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+      catSelect.innerHTML = list.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+      filterSelect.innerHTML = '<option value="ALL">All Categories</option>' +
+        EXPENSE_CATEGORIES.map(c => `<option value="${c.id}">${c.name}</option>`).join('') +
+        INCOME_CATEGORIES.map(c => `<option value="${c.id}">${c.name}</option>`).join('') +
+        '<option value="wallet_transfer">Wallet Transfer</option>';
 
       handleCategoryChange();
     }
 
     window.setTxType = function (type) {
       document.getElementById('tx-type').value = type;
-      const expBtn = document.getElementById('type-expense-btn');
-      const incBtn = document.getElementById('type-income-btn');
-      const trfBtn = document.getElementById('type-transfer-btn');
-      const stdFields = document.getElementById('standard-tx-fields');
-      const trfFields = document.getElementById('transfer-tx-fields');
-      const noteInput = document.getElementById('tx-note');
+      const btnExp = document.getElementById('type-expense-btn');
+      const btnInc = document.getElementById('type-income-btn');
+      const btnTrf = document.getElementById('type-transfer-btn');
+      const standardFields = document.getElementById('standard-tx-fields');
+      const transferFields = document.getElementById('transfer-tx-fields');
 
-      const inactiveClass = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
-      expBtn.className = inactiveClass;
-      incBtn.className = inactiveClass;
-      trfBtn.className = inactiveClass;
+      btnExp.className = type === 'expense'
+        ? 'py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-sm transition'
+        : 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
+      btnInc.className = type === 'income'
+        ? 'py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition'
+        : 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
+      btnTrf.className = type === 'transfer'
+        ? 'py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition'
+        : 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
 
-      if (type === 'expense') {
-        expBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-sm transition';
-        stdFields.classList.remove('hidden');
-        trfFields.classList.add('hidden');
-        noteInput.placeholder = 'Note (e.g., Mirpur-10 to Motijheel Metro, Lunch at canteen)';
-        populateCategoryDropdowns();
-      } else if (type === 'income') {
-        incBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition';
-        stdFields.classList.remove('hidden');
-        trfFields.classList.add('hidden');
-        noteInput.placeholder = 'Note (e.g., Monthly salary, Freelance project, Allowance)';
-        populateCategoryDropdowns();
+      if (type === 'transfer') {
+        standardFields.classList.add('hidden');
+        transferFields.classList.remove('hidden');
       } else {
-        trfBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition';
-        stdFields.classList.add('hidden');
-        trfFields.classList.remove('hidden');
-        noteInput.placeholder = 'Transfer note (e.g., bKash to Nagad, Cash Out to Cash, RapidPass recharge)';
+        standardFields.classList.remove('hidden');
+        transferFields.classList.add('hidden');
+        populateCategoryDropdowns();
       }
     };
 
-    window.swapTransferWallets = function () {
-      const fromEl = document.getElementById('tx-from-wallet');
-      const toEl = document.getElementById('tx-to-wallet');
-      const temp = fromEl.value;
-      fromEl.value = toEl.value;
-      toEl.value = temp;
-    };
-
     window.handleCategoryChange = function () {
-      const type = document.getElementById('tx-type').value;
-      const category = document.getElementById('tx-category').value;
+      const cat = document.getElementById('tx-category').value;
       const travelWrapper = document.getElementById('travel-mode-wrapper');
-      if (type === 'expense' && category === 'Daily Travel Fare') {
+      if (cat === 'daily_travel') {
         travelWrapper.classList.remove('hidden');
       } else {
         travelWrapper.classList.add('hidden');
@@ -1799,110 +1667,167 @@
 
     window.quickFillFare = function (mode, amount, method) {
       setTxType('expense');
-      document.getElementById('tx-category').value = 'Daily Travel Fare';
+      document.getElementById('tx-category').value = 'daily_travel';
       handleCategoryChange();
       document.getElementById('tx-subtag').value = mode;
       document.getElementById('tx-method').value = method;
       document.getElementById('tx-amount').value = amount;
       document.getElementById('tx-note').value = `${mode} daily fare`;
-      document.getElementById('tx-note').focus();
     };
 
+    window.swapTransferWallets = function () {
+      const fromEl = document.getElementById('tx-from-wallet');
+      const toEl = document.getElementById('tx-to-wallet');
+      const tmp = fromEl.value;
+      fromEl.value = toEl.value;
+      toEl.value = tmp;
+    };
+
+    window.startWalletTransfer = function (fromWalletId) {
+      setTxType('transfer');
+      const fromEl = document.getElementById('tx-from-wallet');
+      const toEl = document.getElementById('tx-to-wallet');
+      fromEl.value = fromWalletId;
+      if (toEl.value === fromWalletId) {
+        toEl.value = fromWalletId === 'Cash' ? 'bKash' : 'Cash';
+      }
+      document.getElementById('tx-amount').focus();
+      showToast(`Transferring from ${fromWalletId}`);
+    };
+
+    // =========================================================================
+    // TRANSACTION CRUD & WALLET BALANCE ENGINE
+    // =========================================================================
     document.getElementById('tx-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const type = document.getElementById('tx-type').value;
-      const dateStr = document.getElementById('tx-date').value;
+      const date = document.getElementById('tx-date').value;
       const amount = parseFloat(document.getElementById('tx-amount').value);
       const note = document.getElementById('tx-note').value.trim();
 
-      if (!dateStr || isNaN(amount) || amount <= 0 || !note) return;
-
-      const parsedDate = new Date(dateStr + 'T00:00:00');
-      const targetYear = parsedDate.getFullYear();
-      const targetMonth = parsedDate.getMonth();
-      const bucket = ensureMonthBucket(targetYear, targetMonth);
+      if (!date || isNaN(amount) || amount <= 0) {
+        showToast('Please enter a valid positive amount and date.', 'error');
+        return;
+      }
 
       if (type === 'transfer') {
         const fromWallet = document.getElementById('tx-from-wallet').value;
         const toWallet = document.getElementById('tx-to-wallet').value;
         if (fromWallet === toWallet) {
-          showToast('Choose two different wallets for a transfer.', 'warning');
+          showToast('Source and destination wallets must be different.', 'error');
           return;
         }
-        bucket.transactions.unshift({
+        appState.transactions.unshift({
           id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           type: 'transfer',
-          date: dateStr,
+          date,
           amount,
-          category: 'Wallet Transfer',
+          category: 'wallet_transfer',
           fromWallet,
           toWallet,
           method: `${fromWallet} → ${toWallet}`,
-          subtag: '',
-          note
+          note: note || `Transfer ${fromWallet} to ${toWallet}`
         });
       } else {
         const category = document.getElementById('tx-category').value;
-        const subtag = (type === 'expense' && category === 'Daily Travel Fare')
-          ? document.getElementById('tx-subtag').value
-          : '';
         const method = document.getElementById('tx-method').value;
-
-        bucket.transactions.unshift({
+        const subtag = category === 'daily_travel' ? document.getElementById('tx-subtag').value : '';
+        appState.transactions.unshift({
           id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           type,
-          date: dateStr,
+          date,
           amount,
           category,
-          subtag,
           method,
+          subtag,
           note
         });
       }
 
-      appState.selectedYear = targetYear;
-      appState.selectedMonth = targetMonth;
-      document.getElementById('year-selector').value = String(targetYear);
+      // Sync selected year/month if user entered a date in another month
+      const [yStr, mStr] = date.split('-');
+      if (yStr && mStr) {
+        appState.selectedYear = parseInt(yStr, 10);
+        appState.selectedMonthIndex = parseInt(mStr, 10) - 1;
+        document.getElementById('year-selector').value = String(appState.selectedYear);
+      }
 
-      await saveUserBudgetData();
       document.getElementById('tx-amount').value = '';
       document.getElementById('tx-note').value = '';
-      renderMonthStrip();
-      renderMonthlyView();
-      if (type === 'transfer') {
-        showToast(`Transferred ${formatBDT(amount)}`);
-      } else {
-        showToast(`Added ${type === 'income' ? '+' : '-'}${formatBDT(amount)}`);
-      }
+
+      await saveUserBudgetData();
+      renderAll();
+      showToast(type === 'transfer' ? 'Wallet transfer recorded!' : 'Transaction added!');
     });
 
+    function computeWalletBalances() {
+      const balances = {};
+      WALLETS.forEach(w => { balances[w.id] = 0; });
+
+      appState.transactions.forEach(tx => {
+        const amt = Number(tx.amount) || 0;
+        if (tx.type === 'income') {
+          if (balances[tx.method] !== undefined) balances[tx.method] += amt;
+        } else if (tx.type === 'expense') {
+          if (balances[tx.method] !== undefined) balances[tx.method] -= amt;
+        } else if (tx.type === 'transfer') {
+          if (balances[tx.fromWallet] !== undefined) balances[tx.fromWallet] -= amt;
+          if (balances[tx.toWallet] !== undefined) balances[tx.toWallet] += amt;
+        }
+      });
+
+      return balances;
+    }
+
+    function renderWalletBalances() {
+      const balances = computeWalletBalances();
+      const grid = document.getElementById('wallet-balances-grid');
+      let totalLiquidity = 0;
+
+      grid.innerHTML = WALLETS.map(w => {
+        const bal = balances[w.id] || 0;
+        totalLiquidity += bal;
+        const balColor = bal < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white';
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${w.badgeBg} ${w.textCol}">${w.label}</span>
+              <button type="button" onclick="startWalletTransfer('${w.id}')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Transfer →</button>
+            </div>
+            <div class="mt-2.5 text-base sm:text-lg font-extrabold font-mono tabular-nums ${balColor}">${formatBDT(bal)}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('total-wallets-balance').textContent = `Total Liquidity: ${formatBDT(totalLiquidity)}`;
+    }
+
     window.deleteTransaction = function (txId) {
-      openConfirmModal('Delete Transaction?', 'Remove this entry from the monthly ledger?', async () => {
-        const bucket = ensureMonthBucket(appState.selectedYear, appState.selectedMonth);
-        bucket.transactions = bucket.transactions.filter(t => t.id !== txId);
+      showConfirmDialog('Delete Entry', 'Remove this transaction from your ledger?', async () => {
+        appState.transactions = appState.transactions.filter(t => t.id !== txId);
         await saveUserBudgetData();
-        renderMonthStrip();
-        renderMonthlyView();
-        showToast('Transaction deleted.');
+        renderAll();
+        showToast('Transaction deleted', 'info');
       });
     };
 
     window.openEditTxModal = function (txId) {
-      const bucket = ensureMonthBucket(appState.selectedYear, appState.selectedMonth);
-      const tx = bucket.transactions.find(t => t.id === txId);
-      if (!tx) return;
-
+      const tx = appState.transactions.find(t => t.id === txId);
+      if (!tx || tx.type === 'transfer') {
+        showToast('Delete and re-log transfers to modify wallets.', 'info');
+        return;
+      }
       document.getElementById('edit-tx-id').value = tx.id;
       document.getElementById('edit-tx-type').value = tx.type;
       document.getElementById('edit-tx-date').value = tx.date;
       document.getElementById('edit-tx-amount').value = tx.amount;
       document.getElementById('edit-tx-method').value = tx.method || 'Cash';
       document.getElementById('edit-tx-subtag').value = tx.subtag || '';
-      document.getElementById('edit-tx-note').value = tx.note;
+      document.getElementById('edit-tx-note').value = tx.note || '';
 
       const catSelect = document.getElementById('edit-tx-category');
       const list = tx.type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
-      catSelect.innerHTML = list.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+      catSelect.innerHTML = list.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
       catSelect.value = tx.category;
 
       const modal = document.getElementById('edit-tx-modal');
@@ -1916,252 +1841,100 @@
       modal.classList.remove('flex');
     };
 
-    document.getElementById('edit-tx-type').addEventListener('change', (e) => {
-      const catSelect = document.getElementById('edit-tx-category');
-      const list = e.target.value === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
-      catSelect.innerHTML = list.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
-    });
-
     document.getElementById('edit-tx-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('edit-tx-id').value;
-      const bucket = ensureMonthBucket(appState.selectedYear, appState.selectedMonth);
-      const tx = bucket.transactions.find(t => t.id === id);
-      if (!tx) return;
+      const idx = appState.transactions.findIndex(t => t.id === id);
+      if (idx === -1) return;
 
-      tx.type = document.getElementById('edit-tx-type').value;
-      tx.date = document.getElementById('edit-tx-date').value;
-      tx.category = document.getElementById('edit-tx-category').value;
-      tx.amount = parseFloat(document.getElementById('edit-tx-amount').value) || 0;
-      tx.method = document.getElementById('edit-tx-method').value;
-      tx.subtag = document.getElementById('edit-tx-subtag').value;
-      tx.note = document.getElementById('edit-tx-note').value.trim();
+      appState.transactions[idx] = {
+        ...appState.transactions[idx],
+        type: document.getElementById('edit-tx-type').value,
+        date: document.getElementById('edit-tx-date').value,
+        category: document.getElementById('edit-tx-category').value,
+        amount: parseFloat(document.getElementById('edit-tx-amount').value),
+        method: document.getElementById('edit-tx-method').value,
+        subtag: document.getElementById('edit-tx-subtag').value.trim(),
+        note: document.getElementById('edit-tx-note').value.trim()
+      };
 
-      await saveUserBudgetData();
       closeEditTxModal();
-      renderMonthlyView();
-      showToast('Transaction updated.');
+      await saveUserBudgetData();
+      renderAll();
+      showToast('Transaction updated');
     });
 
     // =========================================================================
-    // MONTHLY RENDERING: KPIs, CATEGORY CAPS, SAVINGS GOALS & CHARTS
+    // RENDER MONTHLY DASHBOARD, LEDGER, LIMITS, GOALS & CHARTS
     // =========================================================================
-    function refreshAllViews() {
-      if (appState.activeView === 'backlog') {
-        renderBacklogView();
-      } else {
-        renderMonthlyView();
-      }
+    function getMonthTransactions(year = appState.selectedYear, monthIdx = appState.selectedMonthIndex) {
+      const prefix = getMonthKey(year, monthIdx);
+      return appState.transactions
+        .filter(t => t.date && t.date.startsWith(prefix))
+        .sort((a, b) => b.date.localeCompare(a.date));
     }
 
-    function renderMonthlyView() {
-      const year = appState.selectedYear;
-      const monthIdx = appState.selectedMonth;
-      const monthLabel = `${MONTHS[monthIdx]} ${year}`;
-      document.getElementById('active-month-heading').textContent = monthLabel;
-      document.getElementById('form-month-label').textContent = monthLabel;
+    function renderMonthlyKPIs() {
+      const monthName = `${MONTHS[appState.selectedMonthIndex]} ${appState.selectedYear}`;
+      document.getElementById('active-month-heading').textContent = monthName;
+      document.getElementById('form-month-label').textContent = monthName;
 
-      const bucket = ensureMonthBucket(year, monthIdx);
-      const txs = bucket.transactions || [];
+      const txs = getMonthTransactions();
+      const limits = ensureMonthLimits(getMonthKey());
+      const totalCap = Object.values(limits).reduce((s, v) => s + (Number(v) || 0), 0);
 
-      let totalIncome = 0;
+      let income = 0;
       let incomeCount = 0;
-      let totalExpense = 0;
-      const categoryTotals = {};
-      EXPENSE_CATEGORIES.forEach(c => { categoryTotals[c.id] = 0; });
+      let expense = 0;
+      let travelSpend = 0;
 
       txs.forEach(t => {
         const amt = Number(t.amount) || 0;
-        if (t.type === 'transfer') {
-          // Transfers move funds between wallets without inflating monthly income or expenses
-          return;
-        } else if (t.type === 'income') {
-          totalIncome += amt;
+        if (t.type === 'income') {
+          income += amt;
           incomeCount++;
-        } else {
-          totalExpense += amt;
-          categoryTotals[t.category] = (categoryTotals[t.category] || 0) + amt;
+        } else if (t.type === 'expense') {
+          expense += amt;
+          if (t.category === 'daily_travel') travelSpend += amt;
         }
       });
 
-      const totalBudgetCap = EXPENSE_CATEGORIES.reduce((sum, c) => sum + (Number(bucket.limits[c.id]) || 0), 0);
-      const netSurplus = totalIncome - totalExpense;
-      const savingsRate = totalIncome > 0 ? ((netSurplus / totalIncome) * 100) : 0;
+      const net = income - expense;
+      const savingsRate = income > 0 ? ((net / income) * 100).toFixed(1) : '0.0';
+      const capPct = totalCap > 0 ? Math.round((expense / totalCap) * 100) : 0;
 
-      // Update Top 4 KPIs
-      document.getElementById('kpi-income').textContent = formatBDT(totalIncome);
+      const travelCap = Number(limits['daily_travel']) || 0;
+      const travelPct = travelCap > 0 ? Math.round((travelSpend / travelCap) * 100) : 0;
+
+      document.getElementById('kpi-income').textContent = formatBDT(income);
       document.getElementById('kpi-income-sub').textContent = `${incomeCount} income ${incomeCount === 1 ? 'entry' : 'entries'}`;
 
-      document.getElementById('kpi-expense').textContent = formatBDT(totalExpense);
-      const budgetPct = totalBudgetCap > 0 ? Math.round((totalExpense / totalBudgetCap) * 100) : 0;
-      document.getElementById('kpi-expense-sub').textContent = `${budgetPct}% of ${formatBDT(totalBudgetCap)} total cap`;
+      document.getElementById('kpi-expense').textContent = formatBDT(expense);
+      document.getElementById('kpi-expense-sub').textContent = `${capPct}% of ${formatBDT(totalCap)} total cap`;
 
       const netEl = document.getElementById('kpi-net');
-      netEl.textContent = formatBDT(netSurplus);
-      netEl.className = `mt-3 text-2xl font-extrabold font-mono tabular-nums ${netSurplus >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
-      document.getElementById('kpi-savings-rate').textContent = `Savings rate: ${savingsRate.toFixed(1)}%`;
+      netEl.textContent = formatBDT(net);
+      netEl.className = `mt-3 text-2xl font-extrabold font-mono tabular-nums ${net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+      document.getElementById('kpi-savings-rate').textContent = `Savings rate: ${savingsRate}%`;
 
-      // Daily Travel Fare KPI Card
-      const travelActual = categoryTotals['Daily Travel Fare'] || 0;
-      const travelCap = Number(bucket.limits['Daily Travel Fare']) || 0;
-      const travelPct = travelCap > 0 ? Math.round((travelActual / travelCap) * 100) : 0;
-      document.getElementById('kpi-travel').textContent = formatBDT(travelActual);
-      document.getElementById('kpi-travel-sub').textContent = `Cap: ${formatBDT(travelCap)}`;
+      document.getElementById('kpi-travel').textContent = formatBDT(travelSpend);
       document.getElementById('kpi-travel-pct').textContent = `${travelPct}%`;
-      document.getElementById('kpi-travel-bar').style.width = `${Math.min(travelPct, 100)}%`;
-
-      renderWalletBalances();
-      renderCategoryLimits(bucket, categoryTotals);
-      renderTransactions();
-      renderSavingsGoals();
-      renderTravelModeBreakdown(txs, travelActual);
-      renderMonthlyCharts(bucket, categoryTotals);
+      document.getElementById('kpi-travel-bar').style.width = `${Math.min(100, travelPct)}%`;
+      document.getElementById('kpi-travel-sub').textContent = `Cap: ${formatBDT(travelCap)}`;
     }
-
-    function renderWalletBalances() {
-      const balances = {};
-      WALLETS.forEach(w => { balances[w.id] = 0; });
-
-      // Aggregate cumulative balance across all months & years for each wallet
-      Object.values(appState.monthsData || {}).forEach(bucket => {
-        (bucket.transactions || []).forEach(t => {
-          const amt = Number(t.amount) || 0;
-          if (t.type === 'transfer') {
-            if (t.fromWallet && balances.hasOwnProperty(t.fromWallet)) {
-              balances[t.fromWallet] -= amt;
-            }
-            if (t.toWallet && balances.hasOwnProperty(t.toWallet)) {
-              balances[t.toWallet] += amt;
-            }
-          } else if (t.type === 'income') {
-            const wallet = balances.hasOwnProperty(t.method) ? t.method : 'Cash';
-            balances[wallet] += amt;
-          } else {
-            const wallet = balances.hasOwnProperty(t.method) ? t.method : 'Cash';
-            balances[wallet] -= amt;
-          }
-        });
-      });
-
-      const totalLiquidity = Object.values(balances).reduce((sum, v) => sum + v, 0);
-      document.getElementById('total-wallets-balance').textContent = `Total Liquidity: ${formatBDT(totalLiquidity)}`;
-
-      const grid = document.getElementById('wallet-balances-grid');
-      grid.innerHTML = WALLETS.map(w => {
-        const bal = balances[w.id] || 0;
-        const balColor = bal < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white';
-        return `
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-1 mb-1.5">
-              <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${w.badgeClass}">${w.label}</span>
-              <button type="button" onclick="quickStartTransferFrom('${w.id}')" title="Transfer from ${w.label}" class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Transfer →</button>
-            </div>
-            <div class="text-base sm:text-lg font-extrabold font-mono tabular-nums ${balColor}">${formatBDT(bal)}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    window.quickStartTransferFrom = function (fromWalletId) {
-      setTxType('transfer');
-      const fromEl = document.getElementById('tx-from-wallet');
-      const toEl = document.getElementById('tx-to-wallet');
-      fromEl.value = fromWalletId;
-      if (toEl.value === fromWalletId) {
-        const alternative = WALLETS.find(w => w.id !== fromWalletId);
-        if (alternative) toEl.value = alternative.id;
-      }
-      document.getElementById('tx-amount').focus();
-    };
-
-    function renderCategoryLimits(bucket, categoryTotals) {
-      const container = document.getElementById('category-limits-list');
-      container.innerHTML = EXPENSE_CATEGORIES.map(cat => {
-        const spent = categoryTotals[cat.id] || 0;
-        const limit = Number(bucket.limits[cat.id]) || 0;
-        const pct = limit > 0 ? Math.round((spent / limit) * 100) : (spent > 0 ? 100 : 0);
-
-        let badgeText = 'ON TRACK';
-        let badgeClass = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
-        let barColor = 'bg-emerald-500';
-
-        if (limit === 0 && spent === 0) {
-          badgeText = 'NO CAP SET';
-          badgeClass = 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700';
-          barColor = 'bg-slate-400';
-        } else if (spent > limit) {
-          badgeText = 'OVER BUDGET';
-          badgeClass = 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border-rose-200 dark:border-rose-800';
-          barColor = 'bg-rose-500';
-        } else if (pct >= 85) {
-          badgeText = 'NEAR LIMIT';
-          badgeClass = 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800';
-          barColor = 'bg-amber-500';
-        }
-
-        return `
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${cat.color}"></span>
-                <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${cat.label}</span>
-              </div>
-              <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border shrink-0 ${badgeClass}">${badgeText}</span>
-            </div>
-            <div class="flex items-center justify-between text-xs mb-1.5">
-              <span class="font-mono font-semibold text-slate-700 dark:text-slate-200">${formatBDT(spent)} spent</span>
-              <label class="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-                <span>Cap ৳</span>
-                <input type="number" min="0" step="100" value="${limit}" onchange="updateCategoryLimit('${cat.id}', this.value)" class="w-20 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs text-right font-semibold text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500" />
-              </label>
-            </div>
-            <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-              <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${Math.min(pct, 100)}%"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    window.updateCategoryLimit = async function (categoryId, value) {
-      const bucket = ensureMonthBucket(appState.selectedYear, appState.selectedMonth);
-      bucket.limits[categoryId] = Math.max(0, parseFloat(value) || 0);
-      await saveUserBudgetData();
-      renderMonthlyView();
-      showToast(`Updated ${categoryId} cap to ${formatBDT(bucket.limits[categoryId])}`);
-    };
-
-    window.copyLimitsFromPreviousMonth = async function () {
-      let prevYear = appState.selectedYear;
-      let prevMonth = appState.selectedMonth - 1;
-      if (prevMonth < 0) {
-        prevMonth = 11;
-        prevYear -= 1;
-      }
-      const prevBucket = appState.monthsData[getMonthKey(prevYear, prevMonth)];
-      if (!prevBucket || !prevBucket.limits) {
-        showToast(`No caps configured in ${MONTHS[prevMonth]} ${prevYear}.`, 'warning');
-        return;
-      }
-      const currBucket = ensureMonthBucket(appState.selectedYear, appState.selectedMonth);
-      currBucket.limits = { ...prevBucket.limits };
-      await saveUserBudgetData();
-      renderMonthlyView();
-      showToast(`Copied category caps from ${MONTHS[prevMonth]} ${prevYear}`);
-    };
 
     window.renderTransactions = function () {
-      const bucket = ensureMonthBucket(appState.selectedYear, appState.selectedMonth);
-      const searchQuery = (document.getElementById('tx-search').value || '').toLowerCase();
-      const catFilter = document.getElementById('tx-filter-category').value;
+      const txs = getMonthTransactions();
+      const search = (document.getElementById('tx-search').value || '').toLowerCase();
+      const filterCat = document.getElementById('tx-filter-category').value;
 
-      const filtered = (bucket.transactions || []).filter(t => {
-        const matchesCat = catFilter === 'ALL' || t.category === catFilter;
-        const matchesText = !searchQuery ||
-          t.note.toLowerCase().includes(searchQuery) ||
-          t.category.toLowerCase().includes(searchQuery) ||
-          (t.subtag && t.subtag.toLowerCase().includes(searchQuery));
-        return matchesCat && matchesText;
+      const filtered = txs.filter(t => {
+        const matchesCat = filterCat === 'ALL' || t.category === filterCat;
+        const matchesSearch = !search ||
+          (t.note && t.note.toLowerCase().includes(search)) ||
+          (t.method && t.method.toLowerCase().includes(search)) ||
+          (t.subtag && t.subtag.toLowerCase().includes(search));
+        return matchesCat && matchesSearch;
       });
 
       document.getElementById('tx-count-label').textContent = `Showing ${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
@@ -2171,7 +1944,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="5" class="py-8 text-center text-xs text-slate-400">
-              No transactions logged for this month yet (৳0). Use the Quick Log form above to add your first entry.
+              No transactions logged for ${MONTHS[appState.selectedMonthIndex]} ${appState.selectedYear} yet. Add an entry above!
             </td>
           </tr>
         `;
@@ -2179,101 +1952,167 @@
       }
 
       tbody.innerHTML = filtered.map(t => {
+        const catInfo = ALL_CATEGORIES_MAP[t.category] || { name: t.category, color: '#64748b' };
         const isInc = t.type === 'income';
         const isTrf = t.type === 'transfer';
-        const subtagBadge = t.subtag
-          ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-medium rounded bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">${t.subtag}</span>`
-          : '';
-        const amountClass = isTrf
-          ? 'text-indigo-600 dark:text-indigo-400'
-          : isInc
+        const amtCls = isInc
           ? 'text-emerald-600 dark:text-emerald-400'
-          : 'text-rose-600 dark:text-rose-400';
-        const amountPrefix = isTrf ? '⇄ ' : isInc ? '+' : '-';
-        const categoryBadge = isTrf
-          ? `<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">${t.fromWallet} → ${t.toWallet}</span>`
-          : `<span class="px-2 py-0.5 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${t.category}</span>`;
+          : isTrf
+            ? 'text-indigo-600 dark:text-indigo-400'
+            : 'text-rose-600 dark:text-rose-400';
+        const prefix = isInc ? '+' : isTrf ? '⇄ ' : '-';
 
         return `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
             <td class="py-3 pr-3">
-              <div class="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">${t.note}${subtagBadge}</div>
-              <div class="text-[11px] text-slate-400 font-mono">${t.date}</div>
+              <div class="font-semibold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">${t.note || catInfo.name}</div>
+              <div class="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
+                <span class="font-mono">${t.date}</span>
+                ${t.subtag ? `<span class="px-1.5 py-0.2 rounded bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-300 font-medium">${t.subtag}</span>` : ''}
+              </div>
             </td>
             <td class="py-3 px-3">
-              ${categoryBadge}
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                <span class="w-2 h-2 rounded-full" style="background-color: ${catInfo.color}"></span>
+                ${catInfo.name}
+              </span>
             </td>
-            <td class="py-3 px-3 hidden sm:table-cell text-xs text-slate-500 dark:text-slate-400">${t.method || 'Cash'}</td>
-            <td class="py-3 pl-3 text-right font-mono font-bold text-xs sm:text-sm ${amountClass}">
-              ${amountPrefix}${formatBDT(t.amount)}
-            </td>
+            <td class="py-3 px-3 hidden sm:table-cell text-xs font-medium text-slate-500 dark:text-slate-400">${t.method || 'Cash'}</td>
+            <td class="py-3 pl-3 text-right font-mono font-bold tabular-nums text-xs sm:text-sm ${amtCls}">${prefix}${formatBDT(t.amount)}</td>
             <td class="py-3 pl-2 text-right whitespace-nowrap">
-              ${isTrf ? '' : `<button type="button" onclick="openEditTxModal('${t.id}')" title="Edit" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/60 transition">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-              </button>`}
-              <button type="button" onclick="deleteTransaction('${t.id}')" title="Delete" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-              </button>
+              ${!isTrf ? `<button type="button" onclick="openEditTxModal('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950 transition" title="Edit">✎</button>` : ''}
+              <button type="button" onclick="deleteTransaction('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950 transition" title="Delete">✕</button>
             </td>
           </tr>
         `;
       }).join('');
     };
 
-    function renderTravelModeBreakdown(txs, totalTravel) {
-      const modes = ['Metro / RapidPass', 'Local Bus', 'Rickshaw', 'CNG / Rideshare', 'Intercity / Train'];
-      const modeTotals = {};
-      modes.forEach(m => { modeTotals[m] = 0; });
+    function renderCategoryLimits() {
+      const mKey = getMonthKey();
+      const limits = ensureMonthLimits(mKey);
+      const txs = getMonthTransactions();
 
+      const spendByCat = {};
       txs.forEach(t => {
-        if (t.type === 'expense' && t.category === 'Daily Travel Fare') {
-          const mode = modes.includes(t.subtag) ? t.subtag : 'Metro / RapidPass';
-          modeTotals[mode] += Number(t.amount) || 0;
+        if (t.type === 'expense') {
+          spendByCat[t.category] = (spendByCat[t.category] || 0) + (Number(t.amount) || 0);
         }
       });
 
-      const activeDays = new Set(
-        txs.filter(t => t.type === 'expense' && t.category === 'Daily Travel Fare').map(t => t.date)
-      ).size;
-      const avgDaily = activeDays > 0 ? Math.round(totalTravel / activeDays) : 0;
-      document.getElementById('travel-avg-daily').textContent = `Avg: ${formatBDT(avgDaily)}/day`;
+      const container = document.getElementById('category-limits-list');
+      container.innerHTML = EXPENSE_CATEGORIES.map(cat => {
+        const spent = spendByCat[cat.id] || 0;
+        const limit = Number(limits[cat.id]) || 0;
+        const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+        const barColor = pct >= 100 ? 'bg-rose-600' : pct >= 80 ? 'bg-amber-500' : 'bg-blue-600';
 
-      const container = document.getElementById('travel-mode-breakdown');
-      container.innerHTML = modes.map(mode => {
-        const amt = modeTotals[mode];
-        const share = totalTravel > 0 ? Math.round((amt / totalTravel) * 100) : 0;
         return `
-          <div>
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-medium text-slate-700 dark:text-slate-300">${mode}</span>
-              <span class="font-mono font-semibold text-slate-800 dark:text-slate-100">${formatBDT(amt)} (${share}%)</span>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200">
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${cat.color}"></span>
+                <span>${cat.name}</span>
+              </div>
+              <div class="flex items-center gap-1.5 font-mono">
+                <span class="font-bold ${pct >= 100 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-300'}">${formatBDT(spent)}</span>
+                <span class="text-slate-400">/</span>
+                <input type="number" min="0" step="100" value="${limit}" onchange="updateCategoryLimit('${cat.id}', this.value)" class="w-20 px-1.5 py-0.5 text-right rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-blue-600 dark:text-blue-400 focus:ring-2 focus:ring-blue-500 outline-none" />
+              </div>
             </div>
-            <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-              <div class="h-full bg-blue-600 rounded-full" style="width: ${share}%"></div>
+            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${Math.min(100, pct)}%"></div>
             </div>
           </div>
         `;
       }).join('');
     }
 
+    window.updateCategoryLimit = async function (catId, newVal) {
+      const mKey = getMonthKey();
+      const limits = ensureMonthLimits(mKey);
+      limits[catId] = Math.max(0, Number(newVal) || 0);
+      await saveUserBudgetData();
+      renderAll();
+      showToast('Monthly category cap updated');
+    };
+
+    window.copyLimitsFromPreviousMonth = async function () {
+      let prevYear = appState.selectedYear;
+      let prevMonth = appState.selectedMonthIndex - 1;
+      if (prevMonth < 0) {
+        prevMonth = 11;
+        prevYear -= 1;
+      }
+      const prevKey = getMonthKey(prevYear, prevMonth);
+      const currKey = getMonthKey();
+      if (!appState.monthlyLimits[prevKey]) {
+        showToast(`No custom caps found in ${MONTHS[prevMonth]} ${prevYear}`, 'info');
+        return;
+      }
+      appState.monthlyLimits[currKey] = { ...appState.monthlyLimits[prevKey] };
+      await saveUserBudgetData();
+      renderAll();
+      showToast(`Copied caps from ${MONTHS[prevMonth]} ${prevYear}`);
+    };
+
+    function renderTravelBreakdown() {
+      const txs = getMonthTransactions().filter(t => t.type === 'expense' && t.category === 'daily_travel');
+      const byMode = {};
+      let total = 0;
+      const uniqueDays = new Set();
+
+      txs.forEach(t => {
+        const mode = t.subtag || 'General Commute';
+        const amt = Number(t.amount) || 0;
+        byMode[mode] = (byMode[mode] || 0) + amt;
+        total += amt;
+        if (t.date) uniqueDays.add(t.date);
+      });
+
+      const avgDaily = uniqueDays.size > 0 ? Math.round(total / uniqueDays.size) : 0;
+      document.getElementById('travel-avg-daily').textContent = `Avg: ${formatBDT(avgDaily)}/day`;
+
+      const container = document.getElementById('travel-mode-breakdown');
+      const entries = Object.entries(byMode).sort((a, b) => b[1] - a[1]);
+
+      if (!entries.length) {
+        container.innerHTML = '<p class="text-xs text-slate-400">No travel fares logged this month.</p>';
+        return;
+      }
+
+      container.innerHTML = entries.map(([mode, amt]) => {
+        const share = total > 0 ? Math.round((amt / total) * 100) : 0;
+        return `
+          <div class="flex items-center justify-between text-xs py-1">
+            <span class="font-medium text-slate-700 dark:text-slate-300">${mode} <span class="text-slate-400">(${share}%)</span></span>
+            <span class="font-mono font-bold text-slate-900 dark:text-white">${formatBDT(amt)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
     // =========================================================================
-    // SAVINGS GOALS MANAGEMENT
+    // SAVINGS GOALS CRUD
     // =========================================================================
     window.openGoalModal = function (goalId = null) {
       const modal = document.getElementById('goal-modal');
       if (goalId) {
-        const goal = appState.savingsGoals.find(g => g.id === goalId);
-        if (!goal) return;
+        const g = appState.savingsGoals.find(x => x.id === goalId);
+        if (!g) return;
         document.getElementById('goal-modal-title').textContent = 'Edit Savings Goal';
-        document.getElementById('goal-id').value = goal.id;
-        document.getElementById('goal-name').value = goal.name;
-        document.getElementById('goal-target').value = goal.target;
-        document.getElementById('goal-saved').value = goal.saved;
-        document.getElementById('goal-note').value = goal.note || '';
+        document.getElementById('goal-id').value = g.id;
+        document.getElementById('goal-name').value = g.name;
+        document.getElementById('goal-target').value = g.target;
+        document.getElementById('goal-saved').value = g.saved;
+        document.getElementById('goal-note').value = g.note || '';
       } else {
         document.getElementById('goal-modal-title').textContent = 'New Savings Goal';
         document.getElementById('goal-id').value = '';
-        document.getElementById('goal-form').reset();
+        document.getElementById('goal-name').value = '';
+        document.getElementById('goal-target').value = '';
+        document.getElementById('goal-saved').value = '0';
+        document.getElementById('goal-note').value = '';
       }
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -2288,96 +2127,73 @@
     document.getElementById('goal-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('goal-id').value;
-      const name = document.getElementById('goal-name').value.trim();
-      const target = parseFloat(document.getElementById('goal-target').value) || 0;
-      const saved = parseFloat(document.getElementById('goal-saved').value) || 0;
-      const note = document.getElementById('goal-note').value.trim();
-
-      if (!name || target <= 0) return;
+      const goalObj = {
+        id: id || ('goal_' + Date.now()),
+        name: document.getElementById('goal-name').value.trim(),
+        target: Math.max(1, Number(document.getElementById('goal-target').value) || 0),
+        saved: Math.max(0, Number(document.getElementById('goal-saved').value) || 0),
+        note: document.getElementById('goal-note').value.trim()
+      };
 
       if (id) {
-        const goal = appState.savingsGoals.find(g => g.id === id);
-        if (goal) {
-          goal.name = name;
-          goal.target = target;
-          goal.saved = saved;
-          goal.note = note;
-        }
+        const idx = appState.savingsGoals.findIndex(g => g.id === id);
+        if (idx !== -1) appState.savingsGoals[idx] = goalObj;
       } else {
-        appState.savingsGoals.push({
-          id: 'goal_' + Date.now(),
-          name,
-          target,
-          saved,
-          note
-        });
+        appState.savingsGoals.push(goalObj);
       }
 
-      await saveUserBudgetData();
       closeGoalModal();
+      await saveUserBudgetData();
       renderSavingsGoals();
-      showToast(`Saved goal "${name}"`);
+      showToast('Savings goal saved');
     });
 
-    window.addGoalContribution = async function (goalId, delta) {
-      const goal = appState.savingsGoals.find(g => g.id === goalId);
-      if (!goal) return;
-      goal.saved = Math.max(0, (Number(goal.saved) || 0) + delta);
+    window.addGoalDeposit = async function (goalId, amount) {
+      const g = appState.savingsGoals.find(x => x.id === goalId);
+      if (!g) return;
+      g.saved = (Number(g.saved) || 0) + amount;
       await saveUserBudgetData();
       renderSavingsGoals();
-      showToast(`Added +${formatBDT(delta)} toward ${goal.name}`);
+      showToast(`Added ${formatBDT(amount)} to ${g.name}`);
     };
 
-    window.deleteSavingsGoal = function (goalId) {
-      openConfirmModal('Delete Savings Goal?', 'Remove this savings goal milestone?', async () => {
+    window.deleteGoal = function (goalId) {
+      showConfirmDialog('Delete Savings Goal', 'Remove this savings goal?', async () => {
         appState.savingsGoals = appState.savingsGoals.filter(g => g.id !== goalId);
         await saveUserBudgetData();
         renderSavingsGoals();
-        showToast('Savings goal removed.');
+        showToast('Goal deleted', 'info');
       });
     };
 
     function renderSavingsGoals() {
       const container = document.getElementById('savings-goals-list');
-      if (!appState.savingsGoals || !appState.savingsGoals.length) {
-        container.innerHTML = `
-          <div class="p-5 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-400">
-            No savings goals yet (৳0). Click <strong>+ New Goal</strong> to set an Emergency Fund, Gadget, or Travel target.
-          </div>
-        `;
+      if (!appState.savingsGoals.length) {
+        container.innerHTML = '<p class="text-xs text-slate-400">No savings goals yet. Click "+ New Goal" to start tracking milestones.</p>';
         return;
       }
 
-      container.innerHTML = appState.savingsGoals.map(goal => {
-        const pct = goal.target > 0 ? Math.min(100, Math.round((goal.saved / goal.target) * 100)) : 0;
-        const remaining = Math.max(0, goal.target - goal.saved);
+      container.innerHTML = appState.savingsGoals.map(g => {
+        const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
         return `
-          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
-            <div class="flex items-start justify-between gap-2 mb-1.5">
+          <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-2">
+            <div class="flex items-start justify-between gap-2">
               <div>
-                <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">${goal.name}</h4>
-                <p class="text-[11px] text-slate-400">${goal.note || `Remaining: ${formatBDT(remaining)}`}</p>
+                <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">${g.name}</h4>
+                ${g.note ? `<p class="text-[11px] text-slate-500">${g.note}</p>` : ''}
               </div>
               <div class="flex items-center gap-1">
-                <button type="button" onclick="openGoalModal('${goal.id}')" class="p-1 text-slate-400 hover:text-blue-600" title="Edit">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-                </button>
-                <button type="button" onclick="deleteSavingsGoal('${goal.id}')" class="p-1 text-slate-400 hover:text-rose-600" title="Delete">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
+                <button type="button" onclick="addGoalDeposit('${g.id}', 500)" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200 transition">+৳500</button>
+                <button type="button" onclick="openGoalModal('${g.id}')" class="p-1 text-slate-400 hover:text-blue-600 text-xs">✎</button>
+                <button type="button" onclick="deleteGoal('${g.id}')" class="p-1 text-slate-400 hover:text-rose-600 text-xs">✕</button>
               </div>
             </div>
-            <div class="flex justify-between text-xs font-mono mb-1.5">
-              <span class="font-bold text-emerald-600 dark:text-emerald-400">${formatBDT(goal.saved)}</span>
-              <span class="text-slate-500 dark:text-slate-400">of ${formatBDT(goal.target)} (${pct}%)</span>
-            </div>
-            <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-2.5">
+            <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
               <div class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="addGoalContribution('${goal.id}', 500)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 transition">+৳500</button>
-              <button type="button" onclick="addGoalContribution('${goal.id}', 1000)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 transition">+৳1,000</button>
-              <button type="button" onclick="addGoalContribution('${goal.id}', 5000)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 transition">+৳5,000</button>
+            <div class="flex items-center justify-between text-[11px] font-mono">
+              <span class="font-bold text-emerald-600 dark:text-emerald-400">${formatBDT(g.saved)} saved (${pct}%)</span>
+              <span class="text-slate-500">Target: ${formatBDT(g.target)}</span>
             </div>
           </div>
         `;
@@ -2385,254 +2201,284 @@
     }
 
     // =========================================================================
-    // CHARTS (MONTHLY & 12-MONTH BACKLOG)
+    // CHARTS & 12-MONTH BACKLOG VIEW
     // =========================================================================
-    function renderMonthlyCharts(bucket, categoryTotals) {
-      const isDark = document.documentElement.classList.contains('dark');
-      const textColor = isDark ? '#cbd5e1' : '#475569';
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)';
+    function renderMonthlyCharts() {
+      const mKey = getMonthKey();
+      const limits = ensureMonthLimits(mKey);
+      const txs = getMonthTransactions();
 
-      const labels = EXPENSE_CATEGORIES.map(c => c.label.split(' ')[0]);
-      const capsData = EXPENSE_CATEGORIES.map(c => Number(bucket.limits[c.id]) || 0);
-      const actualData = EXPENSE_CATEGORIES.map(c => categoryTotals[c.id] || 0);
-
-      const barCtx = document.getElementById('budgetVsActualChart').getContext('2d');
-      if (budgetChartInstance) budgetChartInstance.destroy();
-      budgetChartInstance = new Chart(barCtx, {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [
-            { label: 'Budget Cap (৳)', data: capsData, backgroundColor: 'rgba(148, 163, 184, 0.45)', borderRadius: 6 },
-            { label: 'Actual Spend (৳)', data: actualData, backgroundColor: '#2563eb', borderRadius: 6 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: textColor, font: { size: 11 } } } },
-          scales: {
-            x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
-            y: { ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } }
-          }
+      const spendByCat = {};
+      txs.forEach(t => {
+        if (t.type === 'expense') {
+          spendByCat[t.category] = (spendByCat[t.category] || 0) + (Number(t.amount) || 0);
         }
       });
 
-      const donutCtx = document.getElementById('expenseDonutChart').getContext('2d');
-      if (donutChartInstance) donutChartInstance.destroy();
-      const hasAnySpend = actualData.some(v => v > 0);
-      donutChartInstance = new Chart(donutCtx, {
-        type: 'doughnut',
-        data: {
-          labels: hasAnySpend ? EXPENSE_CATEGORIES.map(c => c.label) : ['No Expenses Yet (৳0)'],
-          datasets: [{
-            data: hasAnySpend ? actualData : [1],
-            backgroundColor: hasAnySpend ? EXPENSE_CATEGORIES.map(c => c.color) : ['rgba(148,163,184,0.25)'],
-            borderWidth: 0
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '66%',
-          plugins: {
-            legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } }
+      const labels = EXPENSE_CATEGORIES.map(c => c.name.split(' ')[0]);
+      const capData = EXPENSE_CATEGORIES.map(c => Number(limits[c.id]) || 0);
+      const actualData = EXPENSE_CATEGORIES.map(c => spendByCat[c.id] || 0);
+      const colors = EXPENSE_CATEGORIES.map(c => c.color);
+
+      const barCtx = document.getElementById('budgetVsActualChart');
+      if (barCtx) {
+        if (budgetBarChart) budgetBarChart.destroy();
+        budgetBarChart = new Chart(barCtx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Cap (৳)', data: capData, backgroundColor: 'rgba(148, 163, 184, 0.35)', borderRadius: 6 },
+              { label: 'Actual (৳)', data: actualData, backgroundColor: '#2563eb', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } },
+            scales: { y: { beginAtZero: true } }
           }
-        }
-      });
+        });
+      }
+
+      const donutCtx = document.getElementById('expenseDonutChart');
+      if (donutCtx) {
+        if (expenseDonutChart) expenseDonutChart.destroy();
+        const hasSpend = actualData.some(v => v > 0);
+        expenseDonutChart = new Chart(donutCtx, {
+          type: 'doughnut',
+          data: {
+            labels: hasSpend ? EXPENSE_CATEGORIES.map(c => c.name) : ['No Expenses Yet'],
+            datasets: [{
+              data: hasSpend ? actualData : [1],
+              backgroundColor: hasSpend ? colors : ['rgba(148, 163, 184, 0.25)'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '66%',
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
+          }
+        });
+      }
     }
 
     function renderBacklogView() {
       const year = appState.selectedYear;
-      document.getElementById('backlog-year-title').textContent = year;
+      document.getElementById('backlog-year-title').textContent = String(year);
 
-      let annualIncome = 0;
-      let annualExpense = 0;
+      let annualInc = 0;
+      let annualExp = 0;
       let annualTravel = 0;
-      let activeMonthsCount = 0;
+      let activeMonths = 0;
 
-      const monthlyIncomeArr = [];
-      const monthlyExpenseArr = [];
-      const monthlyTravelArr = [];
-      const monthlyNetArr = [];
-
-      const rowsHtml = MONTHS.map((monthName, idx) => {
-        const bucket = appState.monthsData[getMonthKey(year, idx)];
-        const txs = bucket?.transactions || [];
-        let mInc = 0;
-        let mExp = 0;
-        let mTrv = 0;
-
-        txs.forEach(t => {
+      const monthlyRows = MONTHS.map((mName, idx) => {
+        const mTxs = getMonthTransactions(year, idx);
+        let inc = 0;
+        let exp = 0;
+        let trv = 0;
+        mTxs.forEach(t => {
           const amt = Number(t.amount) || 0;
-          if (t.type === 'transfer') {
-            return;
-          } else if (t.type === 'income') {
-            mInc += amt;
-          } else {
-            mExp += amt;
-            if (t.category === 'Daily Travel Fare') mTrv += amt;
+          if (t.type === 'income') inc += amt;
+          else if (t.type === 'expense') {
+            exp += amt;
+            if (t.category === 'daily_travel') trv += amt;
           }
         });
+        if (inc > 0 || exp > 0) activeMonths++;
+        annualInc += inc;
+        annualExp += exp;
+        annualTravel += trv;
+        const net = inc - exp;
+        const rate = inc > 0 ? ((net / inc) * 100).toFixed(1) : '0.0';
+        return { mName, idx, inc, exp, trv, net, rate, count: mTxs.length };
+      });
 
-        if (txs.length > 0) activeMonthsCount++;
-        annualIncome += mInc;
-        annualExpense += mExp;
-        annualTravel += mTrv;
+      const annualNet = annualInc - annualExp;
+      const annualRate = annualInc > 0 ? ((annualNet / annualInc) * 100).toFixed(1) : '0.0';
+      const travelShare = annualExp > 0 ? Math.round((annualTravel / annualExp) * 100) : 0;
 
-        const mNet = mInc - mExp;
-        const mRate = mInc > 0 ? ((mNet / mInc) * 100).toFixed(1) + '%' : '0.0%';
+      document.getElementById('annual-income').textContent = formatBDT(annualInc);
+      document.getElementById('annual-active-months').textContent = `Across ${activeMonths} logged ${activeMonths === 1 ? 'month' : 'months'}`;
+      document.getElementById('annual-expense').textContent = formatBDT(annualExp);
+      document.getElementById('annual-avg-expense').textContent = `Avg: ${formatBDT(activeMonths > 0 ? annualExp / activeMonths : 0)} / active month`;
+      document.getElementById('annual-travel').textContent = formatBDT(annualTravel);
+      document.getElementById('annual-travel-share').textContent = `${travelShare}% of total annual spend`;
+      document.getElementById('annual-savings').textContent = formatBDT(annualNet);
+      document.getElementById('annual-savings-rate').textContent = `Overall savings rate: ${annualRate}%`;
 
-        monthlyIncomeArr.push(mInc);
-        monthlyExpenseArr.push(mExp);
-        monthlyTravelArr.push(mTrv);
-        monthlyNetArr.push(mNet);
-
-        const statusBadge = txs.length > 0
-          ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">${txs.length} entries</span>`
-          : `<span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">Empty (৳0)</span>`;
-
+      const tbody = document.getElementById('backlog-table-body');
+      tbody.innerHTML = monthlyRows.map(r => {
+        const statusBadge = r.count > 0
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">${r.count} entries</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-400">Empty</span>`;
         return `
-          <tr onclick="selectMonth(${idx})" class="cursor-pointer hover:bg-blue-50/50 dark:hover:bg-slate-800/60 transition">
-            <td class="py-3 pr-4 font-bold text-slate-900 dark:text-white">${monthName} ${year}</td>
+          <tr onclick="selectMonth(${r.idx})" class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+            <td class="py-3 pr-4 font-bold text-slate-900 dark:text-white">${r.mName} ${year}</td>
             <td class="py-3 px-3">${statusBadge}</td>
-            <td class="py-3 px-3 text-right font-mono font-semibold text-emerald-600 dark:text-emerald-400">${formatBDT(mInc)}</td>
-            <td class="py-3 px-3 text-right font-mono font-semibold text-rose-600 dark:text-rose-400">${formatBDT(mExp)}</td>
-            <td class="py-3 px-3 text-right font-mono text-blue-600 dark:text-blue-400">${formatBDT(mTrv)}</td>
-            <td class="py-3 px-3 text-right font-mono font-bold ${mNet >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600'}">${formatBDT(mNet)}</td>
-            <td class="py-3 px-3 text-right font-mono text-xs text-slate-500 dark:text-slate-400">${mRate}</td>
+            <td class="py-3 px-3 text-right font-mono text-emerald-600 dark:text-emerald-400">${formatBDT(r.inc)}</td>
+            <td class="py-3 px-3 text-right font-mono text-rose-600 dark:text-rose-400">${formatBDT(r.exp)}</td>
+            <td class="py-3 px-3 text-right font-mono text-blue-600 dark:text-blue-400">${formatBDT(r.trv)}</td>
+            <td class="py-3 px-3 text-right font-mono font-bold ${r.net >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600'}">${formatBDT(r.net)}</td>
+            <td class="py-3 px-3 text-right font-mono text-xs">${r.rate}%</td>
             <td class="py-3 pl-3 text-right">
-              <button type="button" onclick="event.stopPropagation(); selectMonth(${idx})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300 transition">Open Month</button>
+              <button type="button" onclick="event.stopPropagation(); selectMonth(${r.idx});" class="px-2.5 py-1 rounded-lg text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950">Open Month →</button>
             </td>
           </tr>
         `;
       }).join('');
 
-      document.getElementById('backlog-table-body').innerHTML = rowsHtml;
-
-      const annualSavings = annualIncome - annualExpense;
-      const annualRate = annualIncome > 0 ? ((annualSavings / annualIncome) * 100).toFixed(1) : '0.0';
-      const avgMonthlyExp = activeMonthsCount > 0 ? Math.round(annualExpense / activeMonthsCount) : 0;
-      const travelShare = annualExpense > 0 ? Math.round((annualTravel / annualExpense) * 100) : 0;
-
-      document.getElementById('annual-income').textContent = formatBDT(annualIncome);
-      document.getElementById('annual-active-months').textContent = `Across ${activeMonthsCount} logged ${activeMonthsCount === 1 ? 'month' : 'months'}`;
-      document.getElementById('annual-expense').textContent = formatBDT(annualExpense);
-      document.getElementById('annual-avg-expense').textContent = `Avg: ${formatBDT(avgMonthlyExp)} / active month`;
-      document.getElementById('annual-travel').textContent = formatBDT(annualTravel);
-      document.getElementById('annual-travel-share').textContent = `${travelShare}% of total annual spend`;
-      document.getElementById('annual-savings').textContent = formatBDT(annualSavings);
-      document.getElementById('annual-savings-rate').textContent = `Overall savings rate: ${annualRate}%`;
-
-      const isDark = document.documentElement.classList.contains('dark');
-      const textColor = isDark ? '#cbd5e1' : '#475569';
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)';
-
-      const ctx = document.getElementById('backlogTrendChart').getContext('2d');
-      if (backlogChartInstance) backlogChartInstance.destroy();
-      backlogChartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: SHORT_MONTHS,
-          datasets: [
-            { label: 'Income (৳)', data: monthlyIncomeArr, backgroundColor: '#10b981', borderRadius: 5 },
-            { label: 'Expenses (৳)', data: monthlyExpenseArr, backgroundColor: '#f43f5e', borderRadius: 5 },
-            { label: 'Daily Travel Fare (৳)', data: monthlyTravelArr, backgroundColor: '#2563eb', borderRadius: 5 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: textColor, font: { size: 11 } } } },
-          scales: {
-            x: { ticks: { color: textColor }, grid: { display: false } },
-            y: { ticks: { color: textColor }, grid: { color: gridColor } }
+      const trendCtx = document.getElementById('backlogTrendChart');
+      if (trendCtx) {
+        if (backlogTrendChart) backlogTrendChart.destroy();
+        backlogTrendChart = new Chart(trendCtx, {
+          type: 'line',
+          data: {
+            labels: MONTHS.map(m => m.slice(0, 3)),
+            datasets: [
+              { label: 'Income (৳)', data: monthlyRows.map(r => r.inc), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', tension: 0.3 },
+              { label: 'Expenses (৳)', data: monthlyRows.map(r => r.exp), borderColor: '#e11d48', backgroundColor: 'rgba(225,29,72,0.1)', tension: 0.3 },
+              { label: 'Travel Fare (৳)', data: monthlyRows.map(r => r.trv), borderColor: '#2563eb', borderDash: [5, 5], tension: 0.3 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true } }
           }
-        }
-      });
+        });
+      }
+    }
+
+    function renderAll() {
+      renderMonthStrip();
+      renderMonthlyKPIs();
+      renderWalletBalances();
+      renderTransactions();
+      renderCategoryLimits();
+      renderSavingsGoals();
+      renderTravelBreakdown();
+      renderMonthlyCharts();
+      if (appState.activeView === 'backlog') {
+        renderBacklogView();
+      }
     }
 
     // =========================================================================
-    // CSV / JSON EXPORT HELPERS
+    // IMPORT / EXPORT CSV & JSON + RESET DATA
     // =========================================================================
-    function triggerFileDownload(content, filename, mimeType) {
-      const blob = new Blob([content], { type: mimeType });
+    window.openBackupModal = function () {
+      const m = document.getElementById('backup-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    };
+
+    window.closeBackupModal = function () {
+      const m = document.getElementById('backup-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+
+    window.downloadLocalBackupFile = window.exportFullJSON = function () {
+      const blob = new Blob([JSON.stringify({
+        app: 'TakaFlow BDT',
+        exportedAt: new Date().toISOString(),
+        data: appState
+      }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'bdt_budget_tracker_data.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported bdt_budget_tracker_data.json');
+    };
+
+    window.handleImportLocalFile = function (event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const imported = parsed.data || parsed;
+          if (!Array.isArray(imported.transactions)) {
+            throw new Error('Invalid backup format');
+          }
+          appState.transactions = imported.transactions;
+          appState.monthlyLimits = imported.monthlyLimits || {};
+          appState.savingsGoals = imported.savingsGoals || [];
+          await saveUserBudgetData();
+          closeBackupModal();
+          renderAll();
+          showToast('Backup restored successfully!');
+        } catch (err) {
+          showToast('Invalid JSON backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    function downloadCSV(filename, rows) {
+      const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = filename;
-      document.body.appendChild(a);
       a.click();
-      a.remove();
       URL.revokeObjectURL(url);
     }
 
     window.exportMonthCSV = function () {
-      const year = appState.selectedYear;
-      const idx = appState.selectedMonth;
-      const bucket = ensureMonthBucket(year, idx);
-      const rows = [['Date', 'Type', 'Category', 'Travel Mode', 'Method', 'Note', 'Amount (BDT)']];
-      (bucket.transactions || []).forEach(t => {
-        rows.push([t.date, t.type, `"${t.category}"`, `"${t.subtag || ''}"`, `"${t.method || ''}"`, `"${t.note.replace(/"/g, '""')}"`, t.amount]);
-      });
-      triggerFileDownload(rows.map(r => r.join(',')).join('\n'), `TakaFlow_${MONTHS[idx]}_${year}.csv`, 'text/csv');
-      showToast(`Exported ${MONTHS[idx]} ${year} CSV`);
+      const mKey = getMonthKey();
+      const txs = getMonthTransactions();
+      const rows = [['Date', 'Type', 'Category', 'Method', 'Travel Mode', 'Note', 'Amount (BDT)']];
+      txs.forEach(t => rows.push([t.date, t.type, t.category, t.method, t.subtag || '', t.note, t.amount]));
+      downloadCSV(`takaflow_${mKey}.csv`, rows);
+      showToast(`Exported takaflow_${mKey}.csv`);
     };
 
     window.exportFullYearCSV = function () {
       const year = appState.selectedYear;
-      const rows = [['Month', 'Date', 'Type', 'Category', 'Travel Mode', 'Method', 'Note', 'Amount (BDT)']];
-      MONTHS.forEach((mName, idx) => {
-        const bucket = appState.monthsData[getMonthKey(year, idx)];
-        (bucket?.transactions || []).forEach(t => {
-          rows.push([mName, t.date, t.type, `"${t.category}"`, `"${t.subtag || ''}"`, `"${t.method || ''}"`, `"${t.note.replace(/"/g, '""')}"`, t.amount]);
-        });
-      });
-      triggerFileDownload(rows.map(r => r.join(',')).join('\n'), `TakaFlow_Full_Year_${year}.csv`, 'text/csv');
-      showToast(`Exported ${year} annual CSV`);
+      const txs = appState.transactions.filter(t => t.date && t.date.startsWith(String(year)));
+      const rows = [['Date', 'Type', 'Category', 'Method', 'Travel Mode', 'Note', 'Amount (BDT)']];
+      txs.forEach(t => rows.push([t.date, t.type, t.category, t.method, t.subtag || '', t.note, t.amount]));
+      downloadCSV(`takaflow_annual_${year}.csv`, rows);
+      showToast(`Exported takaflow_annual_${year}.csv`);
     };
 
-    window.exportFullJSON = function () {
-      downloadLocalBackupFile();
+    window.confirmResetToZero = function () {
+      showConfirmDialog(
+        'Reset All Data to ৳0',
+        'This will permanently clear all transactions, wallet balances, and savings goals for this profile. Continue?',
+        async () => {
+          appState.transactions = [];
+          appState.monthlyLimits = {};
+          appState.savingsGoals = [];
+          ensureMonthLimits(getMonthKey());
+          await saveUserBudgetData();
+          renderAll();
+          showToast('All balances & entries reset to ৳0', 'info');
+        }
+      );
     };
 
     // =========================================================================
-    // LOGIN COMPLETION & WINDOW BOOTSTRAP
+    // EVENT LISTENERS & APP BOOTSTRAP
     // =========================================================================
-    async function completeUserLogin(userObj) {
-      currentUser = userObj;
-      localStorage.setItem(ACTIVE_USER_KEY, JSON.stringify(userObj));
-      registerProfileInDeviceList(userObj);
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('takaflow_theme', isDark ? 'dark' : 'light');
+    });
 
-      // Update Header Profile Badge
-      const initial = (userObj.name || userObj.email || 'U').charAt(0).toUpperCase();
-      document.getElementById('user-avatar-initial').textContent = initial;
-      const avatarImg = document.getElementById('user-avatar-img');
-      if (userObj.photoURL) {
-        avatarImg.src = userObj.photoURL;
-        avatarImg.classList.remove('hidden');
-        document.getElementById('user-avatar-initial').classList.add('hidden');
-      } else {
-        avatarImg.classList.add('hidden');
-        document.getElementById('user-avatar-initial').classList.remove('hidden');
-      }
-      document.getElementById('user-display-name').textContent = userObj.name || 'User';
-      document.getElementById('menu-user-name').textContent = userObj.name || 'Verified User';
-      document.getElementById('menu-user-email').textContent = userObj.email || '';
-      document.getElementById('menu-user-uid').textContent = `UID: ${userObj.uid}`;
-
-      // Load isolated budget state (defaults to ৳0 fresh state for new accounts)
-      appState = await loadUserBudgetData(userObj.uid);
-      document.getElementById('year-selector').value = String(appState.selectedYear || 2026);
-
-      populateCategoryDropdowns();
+    document.getElementById('year-selector').addEventListener('change', (e) => {
+      appState.selectedYear = parseInt(e.target.value, 10);
       syncDateInputToSelectedMonth();
-      renderMonthStrip();
-      refreshAllViews();
-
-      document.getElementById('auth-screen').classList.add('hidden');
-      showToast(`Welcome, ${userObj.name}!`);
-    }
+      renderAll();
+    });
 
     // Bootstrap app on load
     (async function initApp() {
@@ -2642,37 +2488,23 @@
       }
 
       if (firebaseEnabled && auth) {
-        try {
-          const redirectRes = await getRedirectResult(auth);
-          if (redirectRes && redirectRes.user) {
-            const u = redirectRes.user;
-            await completeUserLogin({
-              uid: u.uid,
-              name: u.displayName || (u.email ? u.email.split('@')[0] : 'Google User'),
-              email: u.email || '',
-              photoURL: u.photoURL || '',
-              provider: 'google'
-            });
-            return;
-          }
-        } catch (err) {
-          console.warn('Redirect sign-in check:', err);
-        }
         onAuthStateChanged(auth, () => {});
       }
 
       renderSavedProfilesList();
-      const savedActive = localStorage.getItem(ACTIVE_USER_KEY);
-      if (savedActive) {
-        try {
-          const parsedUser = JSON.parse(savedActive);
-          if (parsedUser && parsedUser.uid) {
-            await completeUserLogin(parsedUser);
-            return;
+      setAuthTab('login');
+
+      // Restore active session if available
+      try {
+        const activeSessionRaw = localStorage.getItem('takaflow_active_session');
+        if (activeSessionRaw) {
+          const profile = JSON.parse(activeSessionRaw);
+          if (profile && profile.uid) {
+            await completeUserLogin(profile);
           }
-        } catch (e) {
-          localStorage.removeItem(ACTIVE_USER_KEY);
         }
+      } catch (e) {
+        console.warn('Session restore skipped:', e);
       }
     })();
   </script>
