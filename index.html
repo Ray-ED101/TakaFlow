@@ -2413,20 +2413,61 @@
       const reader = new FileReader();
       reader.onload = async (e) => {
         try {
-          const parsed = JSON.parse(e.target.result);
-          const imported = parsed.data || parsed;
-          if (!Array.isArray(imported.transactions)) {
-            throw new Error('Invalid backup format');
+          // Strip optional UTF-8 BOM and parse JSON
+          const rawText = String(e.target.result || '').replace(/^\uFEFF/, '').trim();
+          const parsed = JSON.parse(rawText);
+          const imported = (parsed && typeof parsed === 'object' && parsed.data && typeof parsed.data === 'object')
+            ? parsed.data
+            : parsed;
+
+          // Support current `transactions` array as well as legacy `entries` or root array exports
+          const txList = Array.isArray(imported)
+            ? imported
+            : Array.isArray(imported?.transactions)
+              ? imported.transactions
+              : Array.isArray(imported?.entries)
+                ? imported.entries
+                : null;
+
+          if (!txList) {
+            throw new Error('Could not find a transactions list in this JSON file.');
           }
-          appState.transactions = imported.transactions;
-          appState.monthlyLimits = imported.monthlyLimits || {};
-          appState.savingsGoals = imported.savingsGoals || [];
+
+          appState.transactions = txList.map((tx, idx) => ({
+            id: tx.id || ('tx_imp_' + Date.now() + '_' + idx),
+            type: tx.type || 'expense',
+            date: tx.date || getMonthKey() + '-01',
+            amount: Number(tx.amount) || 0,
+            category: tx.category || (tx.type === 'income' ? 'other_income' : tx.type === 'transfer' ? 'wallet_transfer' : 'other_expense'),
+            method: tx.method || 'Cash',
+            fromWallet: tx.fromWallet || '',
+            toWallet: tx.toWallet || '',
+            subtag: tx.subtag || '',
+            note: tx.note || tx.description || ''
+          }));
+
+          appState.monthlyLimits = (imported?.monthlyLimits && typeof imported.monthlyLimits === 'object')
+            ? imported.monthlyLimits
+            : (imported?.limits && typeof imported.limits === 'object')
+              ? imported.limits
+              : appState.monthlyLimits;
+
+          appState.savingsGoals = Array.isArray(imported?.savingsGoals)
+            ? imported.savingsGoals
+            : Array.isArray(imported?.goals)
+              ? imported.goals
+              : appState.savingsGoals;
+
+          ensureMonthLimits(getMonthKey());
           await saveUserBudgetData();
           closeBackupModal();
           renderAll();
-          showToast('Backup restored successfully!');
+          showToast(`Imported ${appState.transactions.length} transactions successfully!`);
         } catch (err) {
-          showToast('Invalid JSON backup file.', 'error');
+          console.error('JSON Import Error:', err);
+          showToast(`Import failed: ${err.message || 'Invalid JSON structure'}`, 'error');
+        } finally {
+          event.target.value = '';
         }
       };
       reader.readAsText(file);
