@@ -10,8 +10,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js for responsive data visualization -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <!-- Google Identity Services (Native One-Tap / Credential Sign-In without cross-domain popup issues) -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- EmailJS Browser SDK for Real Email OTP Delivery -->
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <!-- Google Fonts: Inter & JetBrains Mono for crisp tabular numbers -->
@@ -41,7 +39,6 @@
     };
   </script>
   <style>
-    /* Custom scrollbar & smooth transitions */
     body {
       font-family: 'Inter', system-ui, sans-serif;
       transition: background-color 0.2s ease, color 0.2s ease;
@@ -49,7 +46,6 @@
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
-    /* Custom subtle scrollbars for month strip & tables */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -71,10 +67,10 @@
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased selection:bg-blue-500 selection:text-white">
 
-  <!-- Toast Notification Banner (Replaces alert/confirm) -->
+  <!-- Toast Notification Banner -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Confirmation Modal (Replaces native confirm()) -->
+  <!-- Confirmation Modal -->
   <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <h3 id="confirm-title" class="text-lg font-bold text-slate-900 dark:text-white">Confirm Action</h3>
@@ -109,7 +105,7 @@
             <p class="text-xs text-slate-500 dark:text-slate-400">Personal Budget & Wallet Tracker</p>
           </div>
         </div>
-        <span class="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Fresh ৳0 Start</span>
+        <span class="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Cloud Sync</span>
       </div>
 
       <!-- Auth Mode Tabs -->
@@ -120,7 +116,7 @@
 
       <div id="auth-error-box" class="hidden mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 font-medium"></div>
 
-      <!-- Step 1: Email & Password Entry Form (Also handles Forgot Password email entry) -->
+      <!-- Step 1: Email & Password Entry Form -->
       <form id="auth-form" class="space-y-4">
         <div id="auth-name-group" class="hidden">
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Full Name / Profile Label</label>
@@ -147,7 +143,7 @@
         </div>
       </form>
 
-      <!-- Step 2: 6-Digit OTP Verification Form (New Account Verification & Password Reset) -->
+      <!-- Step 2: 6-Digit OTP Verification Form -->
       <form id="otp-verify-form" class="hidden space-y-4">
         <div class="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800">
           <div class="flex items-center justify-between gap-2">
@@ -203,15 +199,15 @@
             <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
             <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.64 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
           </svg>
-          <span>Continue with Google (Cloud Sync)</span>
+          <span>Continue with Google (Best for Cross-Device Sync)</span>
         </button>
 
         <button type="button" onclick="handleGuestQuickLogin()" class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition">
-          Quick Start as Guest / Local User (৳0 Fresh)
+          Quick Start as Guest / Local User (Device Only)
         </button>
       </div>
 
-      <!-- Saved Profiles on Device (User-to-User Quick Switcher) -->
+      <!-- Saved Profiles on Device -->
       <div id="saved-profiles-section" class="hidden mt-5 pt-4 border-t border-slate-200 dark:border-slate-800">
         <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Recent Profiles on This Device</p>
         <div id="saved-profiles-list" class="space-y-1.5"></div>
@@ -240,7 +236,7 @@
       </div>
 
       <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-5">
-        Your data is automatically saved locally in your browser. Download a JSON snapshot to back up your budget or transfer it to another browser or device.
+        Your data syncs automatically to Firestore when signed in with Google or Email/Password. You can also download a JSON snapshot anytime.
       </p>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -395,11 +391,12 @@
         </select>
       </div>
 
-      <!-- Right Controls: Cloud Resync, Local Backup/Import, Theme Toggle & User Profile Menu -->
+      <!-- Right Controls: Cloud Resync + Status, Local Backup/Import, Theme Toggle & User Profile Menu -->
       <div class="flex items-center gap-2">
-        <button type="button" id="cloud-sync-btn" onclick="resyncFromCloud()" title="Pull latest data from Cloud" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition flex items-center gap-1.5">
+        <button type="button" id="cloud-sync-btn" onclick="resyncFromCloud()" title="Live Cloud Sync Status — Click to force pull from Firestore" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition flex items-center gap-1.5">
+          <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
           <svg id="cloud-sync-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-          <span class="hidden sm:inline">Resync</span>
+          <span id="cloud-sync-label" class="hidden sm:inline">Synced</span>
         </button>
 
         <button type="button" onclick="openBackupModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/70 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 transition flex items-center gap-1.5">
@@ -500,7 +497,7 @@
         </div>
       </div>
 
-      <!-- Wallet / Account Balances Strip (Cash, bKash, Nagad, Bank/Card, RapidPass) -->
+      <!-- Wallet / Account Balances Strip -->
       <div class="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
@@ -514,7 +511,7 @@
         </div>
       </div>
 
-      <!-- Main 2-Column Workspace: Left (Quick Logger + Transactions) | Right (Category Caps + Savings Goals) -->
+      <!-- Main 2-Column Workspace -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         <!-- LEFT COLUMN (7 cols): Quick Add Entry + Filterable Transaction History -->
@@ -527,7 +524,6 @@
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Quick Log Transaction</h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Add daily travel fare, meals, bills, or income to <span id="form-month-label" class="font-semibold text-blue-600 dark:text-blue-400">December 2026</span></p>
               </div>
-              <!-- Quick One-Tap Daily Fare Presets -->
               <div class="hidden sm:flex items-center gap-1.5">
                 <span class="text-[11px] text-slate-400 mr-1">Fast Fare:</span>
                 <button type="button" onclick="quickFillFare('Metro / RapidPass', 60, 'RapidPass')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/70 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300 transition">MRT ৳60</button>
@@ -590,7 +586,7 @@
                 </div>
               </div>
 
-              <!-- Row 2B: Transfer Between Accounts Fields (Hidden unless Entry Type = Transfer) -->
+              <!-- Row 2B: Transfer Between Accounts Fields -->
               <div id="transfer-tx-fields" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-3 p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/70">
                 <div class="sm:col-span-5">
                   <label for="tx-from-wallet" class="block text-xs font-semibold text-indigo-800 dark:text-indigo-300 mb-1">From Wallet (Send)</label>
@@ -637,7 +633,6 @@
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Transaction History</h3>
                 <p id="tx-count-label" class="text-xs text-slate-500 dark:text-slate-400">Showing 0 entries</p>
               </div>
-              <!-- Search & Category Filter -->
               <div class="flex flex-wrap items-center gap-2">
                 <input type="text" id="tx-search" oninput="renderTransactions()" placeholder="Search notes..." class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none focus:ring-2 focus:ring-blue-500 w-36 sm:w-44" />
                 <select id="tx-filter-category" onchange="renderTransactions()" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none focus:ring-2 focus:ring-blue-500">
@@ -646,7 +641,7 @@
               </div>
             </div>
 
-            <!-- Responsive Table / List (Caps visible height at 10 rows when expanded with internal scroll) -->
+            <!-- Responsive Table / List -->
             <div id="tx-table-scroll-container" class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead class="sticky top-0 z-10 bg-white dark:bg-slate-900">
@@ -845,16 +840,14 @@
 
   <script type="module">
     // =========================================================================
-    // FIREBASE CLOUD AUTH & FIRESTORE ISOLATED USER STORAGE
+    // FIREBASE CLOUD AUTH & FIRESTORE REAL-TIME CROSS-DEVICE SYNC
     // =========================================================================
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
       getAuth,
       GoogleAuthProvider,
-      signInWithCredential,
       signInWithPopup,
       signInAnonymously,
-      signInWithCustomToken,
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -862,7 +855,8 @@
       getFirestore,
       doc,
       getDoc,
-      setDoc
+      setDoc,
+      onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const DEFAULT_FIREBASE_CONFIG = {
@@ -878,8 +872,6 @@
       ? JSON.parse(__firebase_config)
       : DEFAULT_FIREBASE_CONFIG;
 
-    // Optional: Paste your Google Web OAuth Client ID (from Firebase Auth -> Sign-in method -> Google -> Web SDK configuration) for native GIS sign-in
-    const GOOGLE_WEB_CLIENT_ID = localStorage.getItem('takaflow_google_web_client_id') || '';
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'takaflow-bd';
 
     let firebaseApp = null;
@@ -887,6 +879,8 @@
     let db = null;
     let googleProvider = null;
     let firebaseEnabled = false;
+    let activeCloudUnsubscribe = null;
+    let isApplyingRemoteSnapshot = false;
 
     try {
       if (firebaseConfig && firebaseConfig.apiKey) {
@@ -902,7 +896,7 @@
     }
 
     // =========================================================================
-    // EMAILJS CONFIGURATION (Built-in Credentials)
+    // EMAILJS CONFIGURATION
     // =========================================================================
     const EMAILJS_PUBLIC_KEY = 'BHCNZHNqe_9LTfNlc';
     const EMAILJS_SERVICE_ID = 'service_knp3in4';
@@ -954,7 +948,6 @@
     INCOME_CATEGORIES.forEach(c => { ALL_CATEGORIES_MAP[c.id] = { ...c, type: 'income' }; });
     ALL_CATEGORIES_MAP['wallet_transfer'] = { id: 'wallet_transfer', name: 'Wallet Transfer', color: '#4f46e5', type: 'transfer' };
 
-    // Normalize legacy or custom category IDs/names to canonical category IDs so limits & charts stay in sync
     function normalizeCategoryId(rawCat, txType = 'expense') {
       if (!rawCat) {
         return txType === 'income' ? 'other_income' : txType === 'transfer' ? 'wallet_transfer' : 'other_expense';
@@ -978,17 +971,17 @@
     // GLOBAL APPLICATION STATE
     // =========================================================================
     let currentUser = null;
-    let authTabMode = 'login'; // 'login' | 'signup' | 'forgot'
+    let authTabMode = 'login';
     let pendingOtpState = null;
     let otpCountdownTimer = null;
 
     let appState = {
       selectedYear: 2026,
-      selectedMonthIndex: 11, // December
+      selectedMonthIndex: 11,
       activeView: 'monthly',
       showAllTransactions: false,
       transactions: [],
-      monthlyLimits: {}, // key: "YYYY-MM" -> { categoryId: amount }
+      monthlyLimits: {},
       savingsGoals: []
     };
 
@@ -997,8 +990,37 @@
     let backlogTrendChart = null;
 
     // =========================================================================
-    // UTILITY HELPERS
+    // CLOUD SYNC STATUS INDICATOR & TOAST HELPERS
     // =========================================================================
+    function setCloudSyncStatus(status, customLabel = '') {
+      const btn = document.getElementById('cloud-sync-btn');
+      const dot = document.getElementById('cloud-sync-dot');
+      const label = document.getElementById('cloud-sync-label');
+      const icon = document.getElementById('cloud-sync-icon');
+      if (!btn || !dot || !label) return;
+
+      if (status === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0';
+        label.textContent = customLabel || 'Syncing...';
+        if (icon) icon.classList.add('animate-spin');
+      } else if (status === 'synced') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+        label.textContent = customLabel || 'Synced';
+        btn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition flex items-center gap-1.5';
+        if (icon) icon.classList.remove('animate-spin');
+      } else if (status === 'local') {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+        label.textContent = customLabel || 'Local Only';
+        btn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5';
+        if (icon) icon.classList.remove('animate-spin');
+      } else if (status === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
+        label.textContent = customLabel || 'Sync Error';
+        btn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition flex items-center gap-1.5';
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    }
+
     function formatBDT(amount) {
       const num = Number(amount) || 0;
       const sign = num < 0 ? '-' : '';
@@ -1024,7 +1046,7 @@
       setTimeout(() => {
         toast.style.opacity = '0';
         setTimeout(() => toast.remove(), 220);
-      }, 2800);
+      }, 3200);
     }
 
     function showConfirmDialog(title, message, onConfirm) {
@@ -1074,8 +1096,29 @@
     }
 
     // =========================================================================
-    // LOCAL & FIRESTORE USER ACCOUNT DIRECTORY + BUDGET DATA STORAGE
+    // FIREBASE AUTH SESSION HELPER (ENSURES AUTHENTICATED FIRESTORE ACCESS)
     // =========================================================================
+    async function ensureFirebaseAuthSession() {
+      if (!firebaseEnabled || !auth) return false;
+      if (auth.currentUser) return true;
+      try {
+        await signInAnonymously(auth);
+        return true;
+      } catch (err) {
+        console.warn('Anonymous Firebase auth unavailable:', err);
+        return false;
+      }
+    }
+
+    function getCloudBudgetDocRef(userObj) {
+      // Email/Password users store in public/data/emailWorkspaces/{emailKey} so strict UID rules don't block cross-device login
+      if (userObj.authProvider === 'email' && userObj.email) {
+        return doc(db, 'artifacts', appId, 'public', 'data', 'emailWorkspaces', emailToDocKey(userObj.email));
+      }
+      // Google Sign-In users store directly under their verified Firebase Auth UID
+      return doc(db, 'artifacts', appId, 'users', userObj.uid, 'budgetData', 'main');
+    }
+
     function getLocalUsersMap() {
       try {
         return JSON.parse(localStorage.getItem('takaflow_users_db') || '{}');
@@ -1095,26 +1138,25 @@
     async function fetchUserAccountRecord(email) {
       const cleanEmail = email.trim().toLowerCase();
       const localMap = getLocalUsersMap();
-      if (localMap[cleanEmail]) return localMap[cleanEmail];
 
-      if (firebaseEnabled && db && auth) {
-        try {
-          if (!auth.currentUser) {
-            await signInAnonymously(auth);
+      if (firebaseEnabled && db) {
+        const authed = await ensureFirebaseAuthSession();
+        if (authed) {
+          try {
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailToDocKey(cleanEmail));
+            const snap = await getDoc(ref);
+            if (snap.exists()) {
+              const record = snap.data();
+              localMap[cleanEmail] = record;
+              saveLocalUsersMap(localMap);
+              return record;
+            }
+          } catch (err) {
+            console.warn('Cloud account lookup error:', err);
           }
-          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailToDocKey(cleanEmail));
-          const snap = await getDoc(ref);
-          if (snap.exists()) {
-            const record = snap.data();
-            localMap[cleanEmail] = record;
-            saveLocalUsersMap(localMap);
-            return record;
-          }
-        } catch (err) {
-          console.warn('Cloud account lookup skipped:', err);
         }
       }
-      return null;
+      return localMap[cleanEmail] || null;
     }
 
     async function saveUserAccountRecord(record) {
@@ -1123,80 +1165,21 @@
       localMap[cleanEmail] = record;
       saveLocalUsersMap(localMap);
 
-      if (firebaseEnabled && db && auth) {
-        try {
-          if (!auth.currentUser) {
-            await signInAnonymously(auth);
+      if (firebaseEnabled && db) {
+        const authed = await ensureFirebaseAuthSession();
+        if (authed) {
+          try {
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailToDocKey(cleanEmail));
+            await setDoc(ref, record, { merge: true });
+          } catch (err) {
+            console.warn('Cloud account save error:', err);
+            showToast('Cloud account sync blocked by Firestore Rules.', 'error');
           }
-          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'usersByEmail', emailToDocKey(cleanEmail));
-          await setDoc(ref, record, { merge: true });
-        } catch (err) {
-          console.warn('Cloud account save skipped:', err);
         }
       }
     }
 
-    async function saveUserBudgetData() {
-      if (!currentUser) return;
-      const payload = {
-        transactions: appState.transactions,
-        monthlyLimits: appState.monthlyLimits,
-        savingsGoals: appState.savingsGoals,
-        updatedAt: new Date().toISOString()
-      };
-
-      localStorage.setItem(`takaflow_budget_${currentUser.uid}`, JSON.stringify(payload));
-
-      if (firebaseEnabled && db && auth) {
-        try {
-          if (!auth.currentUser) {
-            await signInAnonymously(auth);
-          }
-          const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'budgetData', 'main');
-          await setDoc(docRef, payload, { merge: true });
-        } catch (err) {
-          console.warn('Firestore save warning (saved locally):', err);
-        }
-      }
-    }
-
-    async function loadUserBudgetData(uid, preferCloud = false) {
-      const localStorageKey = `takaflow_budget_${uid}`;
-      let loaded = null;
-
-      if (!preferCloud) {
-        try {
-          const rawLocal = localStorage.getItem(localStorageKey);
-          if (rawLocal) {
-            loaded = JSON.parse(rawLocal);
-          }
-        } catch (e) {
-          console.warn('Local budget parse warning:', e);
-        }
-      }
-
-      if ((!loaded || preferCloud) && firebaseEnabled && db && auth) {
-        try {
-          if (!auth.currentUser) {
-            await signInAnonymously(auth);
-          }
-          const docRef = doc(db, 'artifacts', appId, 'users', uid, 'budgetData', 'main');
-          const snap = await getDoc(docRef);
-          if (snap.exists()) {
-            loaded = snap.data();
-            localStorage.setItem(localStorageKey, JSON.stringify(loaded));
-          }
-        } catch (err) {
-          console.warn('Firestore load warning:', err);
-          if (!loaded) {
-            try {
-              const rawFallback = localStorage.getItem(localStorageKey);
-              if (rawFallback) loaded = JSON.parse(rawFallback);
-            } catch {}
-          }
-        }
-      }
-
+    function applyBudgetPayload(loaded) {
       if (loaded) {
         appState.transactions = Array.isArray(loaded.transactions)
           ? loaded.transactions.map(t => ({
@@ -1213,23 +1196,134 @@
       }
     }
 
-    window.resyncFromCloud = async function () {
-      if (!currentUser) return;
-      const btn = document.getElementById('cloud-sync-btn');
-      const icon = document.getElementById('cloud-sync-icon');
-      if (btn) btn.disabled = true;
-      if (icon) icon.classList.add('animate-spin');
+    async function saveUserBudgetData() {
+      if (!currentUser || isApplyingRemoteSnapshot) return;
+      const payload = {
+        transactions: appState.transactions,
+        monthlyLimits: appState.monthlyLimits,
+        savingsGoals: appState.savingsGoals,
+        updatedAt: new Date().toISOString()
+      };
+
+      localStorage.setItem(`takaflow_budget_${currentUser.uid}`, JSON.stringify(payload));
+
+      if (currentUser.uid === 'guest_local_user' || !firebaseEnabled || !db) {
+        setCloudSyncStatus('local');
+        return;
+      }
+
+      setCloudSyncStatus('syncing');
+      const authed = await ensureFirebaseAuthSession();
+      if (!authed) {
+        setCloudSyncStatus('error', 'Auth Needed');
+        showToast('Enable Anonymous Auth in Firebase for Email/Password sync, or use Continue with Google.', 'error');
+        return;
+      }
 
       try {
-        await loadUserBudgetData(currentUser.uid, true);
+        const docRef = getCloudBudgetDocRef(currentUser);
+        await setDoc(docRef, payload, { merge: true });
+        setCloudSyncStatus('synced');
+      } catch (err) {
+        console.error('Firestore save error:', err);
+        setCloudSyncStatus('error', 'Rule Blocked');
+        showToast(`Cloud save failed (${err.code || 'permission-denied'}). Check Firestore Rules.`, 'error');
+      }
+    }
+
+    async function loadUserBudgetData(userObj, preferCloud = true) {
+      const localStorageKey = `takaflow_budget_${userObj.uid}`;
+      let loaded = null;
+
+      try {
+        const rawLocal = localStorage.getItem(localStorageKey);
+        if (rawLocal) loaded = JSON.parse(rawLocal);
+      } catch {}
+
+      if (userObj.uid === 'guest_local_user' || !firebaseEnabled || !db) {
+        applyBudgetPayload(loaded);
+        setCloudSyncStatus('local');
+        return;
+      }
+
+      setCloudSyncStatus('syncing');
+      const authed = await ensureFirebaseAuthSession();
+      if (!authed) {
+        applyBudgetPayload(loaded);
+        setCloudSyncStatus('error', 'Auth Needed');
+        showToast('Enable Anonymous Auth in Firebase Console for Email sync, or Sign in with Google.', 'error');
+        return;
+      }
+
+      try {
+        const docRef = getCloudBudgetDocRef(userObj);
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+          loaded = snap.data();
+          localStorage.setItem(localStorageKey, JSON.stringify(loaded));
+        } else if (loaded && ((loaded.transactions && loaded.transactions.length > 0) || (loaded.savingsGoals && loaded.savingsGoals.length > 0))) {
+          // Push existing local data up to cloud if cloud document doesn't exist yet
+          await setDoc(docRef, loaded, { merge: true });
+        }
+        applyBudgetPayload(loaded);
+        setCloudSyncStatus('synced');
+      } catch (err) {
+        console.error('Firestore load error:', err);
+        applyBudgetPayload(loaded);
+        setCloudSyncStatus('error', 'Rule Blocked');
+        showToast(`Cloud sync error (${err.code || 'permission-denied'}). Check Firestore Rules.`, 'error');
+      }
+    }
+
+    function attachRealtimeCloudListener(userObj) {
+      if (activeCloudUnsubscribe) {
+        activeCloudUnsubscribe();
+        activeCloudUnsubscribe = null;
+      }
+      if (!userObj || userObj.uid === 'guest_local_user' || !firebaseEnabled || !db) return;
+
+      ensureFirebaseAuthSession().then((authed) => {
+        if (!authed || !currentUser || currentUser.uid !== userObj.uid) return;
+        const docRef = getCloudBudgetDocRef(userObj);
+        activeCloudUnsubscribe = onSnapshot(docRef, (snap) => {
+          if (!snap.exists()) return;
+          const remoteData = snap.data();
+          const localRaw = localStorage.getItem(`takaflow_budget_${userObj.uid}`);
+          let localUpdatedAt = '';
+          try {
+            if (localRaw) localUpdatedAt = JSON.parse(localRaw).updatedAt || '';
+          } catch {}
+
+          if (remoteData.updatedAt && remoteData.updatedAt !== localUpdatedAt) {
+            isApplyingRemoteSnapshot = true;
+            localStorage.setItem(`takaflow_budget_${userObj.uid}`, JSON.stringify(remoteData));
+            applyBudgetPayload(remoteData);
+            renderAll();
+            setCloudSyncStatus('synced');
+            isApplyingRemoteSnapshot = false;
+          }
+        }, (err) => {
+          console.warn('Realtime sync listener warning:', err);
+          setCloudSyncStatus('error', 'Rule Blocked');
+        });
+      });
+    }
+
+    window.resyncFromCloud = async function () {
+      if (!currentUser) return;
+      if (currentUser.uid === 'guest_local_user') {
+        showToast('Guest profile is local-only. Sign in with Google or Email to sync across devices.', 'info');
+        return;
+      }
+      const btn = document.getElementById('cloud-sync-btn');
+      if (btn) btn.disabled = true;
+
+      try {
+        await loadUserBudgetData(currentUser, true);
         renderAll();
         showToast('Resynced latest data from Cloud!');
-      } catch (err) {
-        console.error('Resync failed:', err);
-        showToast('Cloud resync failed. Check connection.', 'error');
       } finally {
         if (btn) btn.disabled = false;
-        if (icon) icon.classList.remove('animate-spin');
       }
     };
 
@@ -1405,12 +1499,11 @@
             showAuthError('Incorrect password. Please try again or use Forgot password.');
             return;
           }
-          // Auto-upgrade legacy plaintext password to SHA-256 hash
           record.passwordHash = enteredHash;
           delete record.password;
           await saveUserAccountRecord(record);
         }
-        await completeUserLogin(record);
+        await completeUserLogin({ ...record, authProvider: 'email' });
       } else if (authTabMode === 'signup') {
         const existing = await fetchUserAccountRecord(email);
         if (existing) {
@@ -1428,6 +1521,7 @@
           email,
           name: displayName,
           passwordHash,
+          authProvider: 'email',
           createdAt: new Date().toISOString()
         });
       } else if (authTabMode === 'forgot') {
@@ -1464,7 +1558,8 @@
         const newHash = await hashPasswordSHA256(pendingOtpState.email, newPass);
         const updatedRecord = {
           ...pendingOtpState.payloadData,
-          passwordHash: newHash
+          passwordHash: newHash,
+          authProvider: 'email'
         };
         delete updatedRecord.password;
         await saveUserAccountRecord(updatedRecord);
@@ -1498,7 +1593,8 @@
           uid: fbUser.uid,
           email: fbUser.email || 'google-user@takaflow.app',
           name: fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : 'Google User'),
-          photoURL: fbUser.photoURL || ''
+          photoURL: fbUser.photoURL || '',
+          authProvider: 'google'
         };
         await completeUserLogin(userObj);
       } catch (err) {
@@ -1517,7 +1613,8 @@
       const guestUser = {
         uid: 'guest_local_user',
         email: 'guest@local.device',
-        name: 'Guest User'
+        name: 'Guest User',
+        authProvider: 'local'
       };
       await completeUserLogin(guestUser);
     };
@@ -1526,18 +1623,24 @@
       currentUser = userObj;
       localStorage.setItem('takaflow_active_session', JSON.stringify(userObj));
 
-      // Save to device recent profiles list
       try {
         const recent = JSON.parse(localStorage.getItem('takaflow_recent_profiles') || '[]');
         const filtered = recent.filter(p => p.uid !== userObj.uid);
-        filtered.unshift({ uid: userObj.uid, email: userObj.email, name: userObj.name, photoURL: userObj.photoURL || '' });
+        filtered.unshift({
+          uid: userObj.uid,
+          email: userObj.email,
+          name: userObj.name,
+          photoURL: userObj.photoURL || '',
+          authProvider: userObj.authProvider || 'email'
+        });
         localStorage.setItem('takaflow_recent_profiles', JSON.stringify(filtered.slice(0, 4)));
       } catch {}
 
       document.getElementById('auth-screen').classList.add('hidden');
       updateHeaderUserUI(userObj);
 
-      await loadUserBudgetData(userObj.uid, true);
+      await loadUserBudgetData(userObj, true);
+      attachRealtimeCloudListener(userObj);
       appState.showAllTransactions = false;
       renderAll();
     }
@@ -1588,6 +1691,10 @@
     };
 
     window.handleSignOut = async function () {
+      if (activeCloudUnsubscribe) {
+        activeCloudUnsubscribe();
+        activeCloudUnsubscribe = null;
+      }
       try {
         if (firebaseEnabled && auth && auth.currentUser) {
           await signOut(auth);
@@ -1758,7 +1865,6 @@
             appState.savingsGoals = root.savingsGoals;
           }
 
-          // Jump to the latest month that has imported transactions so user sees data immediately
           if (appState.transactions.length > 0) {
             const sortedDates = [...appState.transactions].map(t => t.date).sort();
             const latestDate = sortedDates[sortedDates.length - 1];
@@ -1927,7 +2033,6 @@
 
       appState.transactions.unshift(newTx);
 
-      // Sync active month/year to logged transaction's date
       const [yStr, mStr] = date.split('-');
       if (yStr && mStr) {
         appState.selectedYear = Number(yStr);
