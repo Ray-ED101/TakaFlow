@@ -240,6 +240,24 @@
       background: rgba(2, 6, 23, calc(var(--lg-tint) + 0.08)) !important;
     }
 
+    .liquid-glass-nested {
+      background: var(--lg-surface-nested) !important;
+      border-top: 1.25px solid rgba(255, 255, 255, 0.85) !important;
+      border-left: 1px solid rgba(255, 255, 255, 0.55) !important;
+      border-right: 1px solid rgba(255, 255, 255, 0.45) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.35) !important;
+      box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+    }
+
+    html.dark .liquid-glass-nested {
+      background: var(--lg-surface-nested) !important;
+      border-top: 1.25px solid rgba(255, 255, 255, 0.34) !important;
+      border-left: 1px solid rgba(255, 255, 255, 0.18) !important;
+      border-right: 1px solid rgba(255, 255, 255, 0.16) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+      box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+
     .liquid-glass-elevated {
       position: relative;
       background: var(--lg-surface-elevated) !important;
@@ -987,7 +1005,7 @@
             <span id="daily-avg-badge" class="liquid-pill px-3 py-1 rounded-2xl text-xs font-mono font-semibold bg-white/55 dark:bg-slate-800/55 text-slate-800 dark:text-slate-200 border border-white/55 dark:border-white/15">Daily Avg: ৳0</span>
           </div>
         </div>
-        <div id="daily-expenses-strip" class="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
+        <div id="daily-expenses-strip" class="flex items-stretch gap-3 overflow-x-auto no-scrollbar p-1 -m-1">
           <!-- Populated dynamically -->
         </div>
       </div>
