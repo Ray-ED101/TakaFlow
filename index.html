@@ -952,6 +952,23 @@
         </div>
       </div>
 
+      <!-- Total Daily Expense Breakdown Block -->
+      <div class="liquid-glass p-4 sm:p-5 rounded-[28px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Total Daily Expenses</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300">Day-by-day spending totals for <span id="daily-expense-month-label" class="font-semibold text-blue-700 dark:text-blue-300">December 2026</span></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="daily-today-badge" class="liquid-pill px-3 py-1 rounded-2xl text-xs font-mono font-bold bg-rose-500/15 text-rose-700 dark:text-rose-200 border border-rose-400/35">Today: ৳0</span>
+            <span id="daily-avg-badge" class="liquid-pill px-3 py-1 rounded-2xl text-xs font-mono font-semibold bg-white/55 dark:bg-slate-800/55 text-slate-800 dark:text-slate-200 border border-white/55 dark:border-white/15">Daily Avg: ৳0</span>
+          </div>
+        </div>
+        <div id="daily-expenses-strip" class="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
       <!-- Main 2-Column Workspace -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
@@ -2796,6 +2813,71 @@
       document.getElementById('kpi-travel-sub').textContent = `Cap: ${formatBDT(travelCap)}`;
     }
 
+    function renderDailyExpensesBlock() {
+      const heading = `${MONTHS[appState.selectedMonthIndex]} ${appState.selectedYear}`;
+      const labelEl = document.getElementById('daily-expense-month-label');
+      if (labelEl) labelEl.textContent = heading;
+
+      const txs = getMonthTransactions().filter(t => t.type === 'expense');
+      const byDate = {};
+      let totalMonthExpense = 0;
+
+      txs.forEach(t => {
+        const d = String(t.date || '');
+        const amt = Number(t.amount) || 0;
+        if (!byDate[d]) byDate[d] = { total: 0, count: 0 };
+        byDate[d].total += amt;
+        byDate[d].count += 1;
+        totalMonthExpense += amt;
+      });
+
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const todaySpend = byDate[todayStr] ? byDate[todayStr].total : 0;
+
+      const activeDays = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
+      const dailyAvg = activeDays.length > 0 ? Math.round(totalMonthExpense / activeDays.length) : 0;
+
+      const todayBadge = document.getElementById('daily-today-badge');
+      const avgBadge = document.getElementById('daily-avg-badge');
+      if (todayBadge) todayBadge.textContent = `Today: ${formatBDT(todaySpend)}`;
+      if (avgBadge) avgBadge.textContent = `Daily Avg: ${formatBDT(dailyAvg)}`;
+
+      const strip = document.getElementById('daily-expenses-strip');
+      if (!strip) return;
+
+      if (!activeDays.length) {
+        strip.innerHTML = `<p class="text-xs text-slate-600 dark:text-slate-300 py-2">No daily expenses recorded for ${heading} yet.</p>`;
+        return;
+      }
+
+      const maxDaySpend = Math.max(...activeDays.map(d => byDate[d].total), 1);
+
+      strip.innerHTML = activeDays.map(dateStr => {
+        const info = byDate[dateStr];
+        const isToday = dateStr === todayStr;
+        const pct = Math.min(100, Math.round((info.total / maxDaySpend) * 100));
+        const parts = dateStr.split('-');
+        const dayNum = parts[2] || dateStr;
+        const shortMonth = MONTHS[appState.selectedMonthIndex].slice(0, 3);
+
+        return `
+          <div class="liquid-glass-nested min-w-[132px] sm:min-w-[146px] p-3 rounded-2xl shrink-0 flex flex-col justify-between ${isToday ? 'ring-1 ring-rose-500/60' : ''}">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[11px] font-bold ${isToday ? 'text-rose-600 dark:text-rose-300' : 'text-slate-700 dark:text-slate-200'}">${isToday ? 'Today' : `${shortMonth} ${dayNum}`}</span>
+              <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400">${info.count} ${info.count === 1 ? 'item' : 'items'}</span>
+            </div>
+            <div class="mt-1.5 text-sm sm:text-base font-extrabold font-mono tabular-nums text-rose-600 dark:text-rose-400">
+              ${formatBDT(info.total)}
+            </div>
+            <div class="mt-2 w-full h-1.5 rounded-full bg-white/50 dark:bg-slate-800/70 overflow-hidden">
+              <div class="h-full bg-rose-500 rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     window.toggleShowAllTransactions = function () {
       appState.showAllTransactions = !appState.showAllTransactions;
       renderTransactions();
@@ -3125,6 +3207,7 @@
       document.getElementById('form-month-label').textContent = heading;
 
       renderWalletBalances();
+      renderDailyExpensesBlock();
       renderMonthlyKPIs();
       renderTransactions();
       renderCategoryLimits();
