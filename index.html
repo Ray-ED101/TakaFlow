@@ -232,29 +232,12 @@
       );
     }
 
-    .liquid-glass::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      pointer-events: none;
-      background: radial-gradient(
-        420px circle at var(--gx, 50%) var(--gy, 0%),
-        rgba(255, 255, 255, 0.38),
-        rgba(255, 255, 255, 0.06) 38%,
-        transparent 70%
-      );
-      opacity: var(--gl-opacity, 0);
-      transition: opacity 0.22s ease;
+    .liquid-glass:hover {
+      background: rgba(15, 23, 42, calc(var(--lg-tint) + 0.04)) !important;
     }
 
-    html.dark .liquid-glass::before {
-      background: radial-gradient(
-        420px circle at var(--gx, 50%) var(--gy, 0%),
-        rgba(255, 255, 255, 0.20),
-        rgba(255, 255, 255, 0.03) 40%,
-        transparent 70%
-      );
+    html.dark .liquid-glass:hover {
+      background: rgba(2, 6, 23, calc(var(--lg-tint) + 0.08)) !important;
     }
 
     .liquid-glass-elevated {
@@ -269,16 +252,18 @@
       box-shadow: var(--lg-shadow);
     }
 
-    .liquid-glass-nested {
-      position: relative;
-      background: var(--lg-surface-nested) !important;
-      backdrop-filter: blur(4px) saturate(200%) brightness(1.03);
-      -webkit-backdrop-filter: blur(4px) saturate(200%) brightness(1.03);
-      border-top: 1.25px solid var(--lg-border-top) !important;
-      border-left: 1px solid var(--lg-border-side) !important;
-      border-right: 1px solid var(--lg-border-side) !important;
-      border-bottom: 1px solid var(--lg-border-bottom) !important;
-      box-shadow: var(--lg-pill-shadow);
+    #user-dropdown-menu {
+      background: #ffffff !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: 1px solid #cbd5e1 !important;
+      box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.25), 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+    }
+
+    html.dark #user-dropdown-menu {
+      background: #0f172a !important;
+      border: 1px solid #334155 !important;
+      box-shadow: 0 24px 52px -10px rgba(0, 0, 0, 0.78), 0 4px 16px rgba(0, 0, 0, 0.45) !important;
     }
 
     .liquid-input {
@@ -310,6 +295,22 @@
     html.dark .liquid-input:focus {
       background: rgba(255, 255, 255, 0.12) !important;
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.28);
+    }
+
+    html.dark select,
+    html.dark select.liquid-input,
+    html.dark select.liquid-pill {
+      color-scheme: dark;
+    }
+
+    html.dark select option {
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+
+    select:not(html.dark select) option {
+      background-color: #ffffff;
+      color: #0f172a;
     }
 
     .liquid-pill {
@@ -757,12 +758,12 @@
             </defs>
             <rect width="64" height="64" rx="16" fill="url(#tfNavGrad)"/>
             <path d="M12 46C22 52 33 38 44 42C49 44 53 40 55 36" stroke="#34D399" stroke-width="4.5" stroke-linecap="round"/>
-            <text x="31" y="42" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="35">৳</text>
+            <text id="nav-logo-symbol" x="31" y="42" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-weight="900" font-size="35">৳</text>
           </svg>
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">TakaFlow</h1>
-              <span class="liquid-pill px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-blue-500/15 text-blue-800 dark:text-blue-200 border border-blue-400/40">BDT ৳</span>
+              <button type="button" onclick="toggleUserMenu()" title="Click to change currency symbol" id="header-currency-badge" class="liquid-pill px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-blue-500/15 hover:bg-blue-500/25 text-blue-800 dark:text-blue-200 border border-blue-400/40 transition cursor-pointer">BDT ৳</button>
             </div>
             <p class="text-xs text-slate-600 dark:text-slate-300 hidden sm:block">Personal Monthly Budget & Travel Tracker</p>
           </div>
@@ -853,6 +854,28 @@
                 </div>
               </div>
 
+              <!-- Currency Symbol Selector -->
+              <div class="px-4 py-3 border-b border-white/40 dark:border-white/10">
+                <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-2">
+                  <span class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Currency Symbol</span>
+                  <span id="currency-active-badge" class="text-[10px] font-mono font-bold text-blue-600 dark:text-blue-400">BDT (৳)</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <select id="currency-preset-select" onchange="setCurrencyPreset(this.value)" aria-label="Select Currency Symbol" class="liquid-input flex-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-900 dark:text-slate-100 outline-none cursor-pointer">
+                    <option value="BDT|৳">BDT (৳)</option>
+                    <option value="USD|$">USD ($)</option>
+                    <option value="EUR|€">EUR (€)</option>
+                    <option value="GBP|£">GBP (£)</option>
+                    <option value="INR|₹">INR (₹)</option>
+                    <option value="AED|د.إ">AED (د.إ)</option>
+                    <option value="SAR|﷼">SAR (﷼)</option>
+                    <option value="JPY|¥">JPY (¥)</option>
+                    <option value="CUSTOM|custom">Custom Symbol...</option>
+                  </select>
+                  <input id="currency-custom-input" type="text" maxlength="5" placeholder="e.g. ৳" oninput="setCustomCurrencySymbol(this.value)" class="liquid-input hidden w-16 px-2 py-1.5 rounded-xl text-center text-xs font-mono font-bold text-slate-900 dark:text-white outline-none" />
+                </div>
+              </div>
+
               <button onclick="closeUserMenu(); resyncFromCloud();" class="w-full text-left px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-white/40 dark:hover:bg-white/10 transition">
                 Resync Data from Cloud
               </button>
@@ -862,7 +885,7 @@
               <button onclick="closeUserMenu(); copyLimitsFromPreviousMonth();" class="w-full text-left px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-white/40 dark:hover:bg-white/10 transition">
                 Copy Prev Month Caps
               </button>
-              <button onclick="closeUserMenu(); confirmResetToZero();" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 transition">
+              <button id="menu-reset-btn" onclick="closeUserMenu(); confirmResetToZero();" class="w-full text-left px-4 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 transition">
                 Reset All Data to ৳0
               </button>
               <div class="my-1 border-t border-white/40 dark:border-white/10"></div>
@@ -1009,7 +1032,7 @@
                 </div>
 
                 <div class="sm:col-span-3">
-                  <label for="tx-amount" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Amount (৳ BDT)</label>
+                  <label id="tx-amount-label" for="tx-amount" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Amount (৳ BDT)</label>
                   <input type="number" id="tx-amount" min="1" step="any" required placeholder="e.g. 500" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm font-mono font-semibold outline-none" />
                 </div>
               </div>
@@ -1152,7 +1175,7 @@
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Category Spending Limits</h3>
-                <p class="text-xs text-slate-600 dark:text-slate-300">Click any cap amount (৳) to adjust monthly limit</p>
+                <p id="category-limits-subtitle" class="text-xs text-slate-600 dark:text-slate-300">Click any cap amount (৳) to adjust monthly limit</p>
               </div>
               <span class="liquid-pill px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-white/50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-200 border border-white/50 dark:border-white/10">Live Alerts</span>
             </div>
@@ -1220,7 +1243,7 @@
           <button type="button" onclick="exportFullJSON()" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs font-semibold bg-white/50 dark:bg-slate-800/50 text-slate-800 dark:text-slate-200 border border-white/55 dark:border-white/15 transition">
             Backup JSON
           </button>
-          <button type="button" onclick="confirmResetToZero()" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-800 dark:text-rose-200 border border-rose-400/35 transition">
+          <button id="backlog-reset-btn" type="button" onclick="confirmResetToZero()" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-800 dark:text-rose-200 border border-rose-400/35 transition">
             Reset All to ৳0
           </button>
         </div>
@@ -1376,7 +1399,9 @@
       transactions: [],
       monthlyLimits: {},
       savingsGoals: [],
-      showAllTransactions: false
+      showAllTransactions: false,
+      currencyCode: 'BDT',
+      currencySymbol: '৳'
     };
 
     let currentUser = null;
@@ -1385,6 +1410,18 @@
     let otpCountdownTimer = null;
     let activeCloudUnsubscribe = null;
     let isApplyingRemoteSnapshot = false;
+    let budgetBarChart = null;
+    let expenseDonutChart = null;
+    let backlogTrendChart = null;
+
+    window.updateLiquidGlassTint = function (val) {
+      const num = Math.max(6, Math.min(100, Number(val) || 14));
+      localStorage.setItem('takaflow_glass_tint', String(num));
+      const alpha = (num / 100).toFixed(2);
+      const blurPx = Math.max(0, Math.round((1 - (num - 6) / 94) * 8));
+      document.documentElement.style.setProperty('--lg-tint', alpha);
+      document.documentElement.style.setProperty('--lg-blur', `${blurPx}px`);
+    };
 
     const EMAILJS_PUBLIC_KEY = 'YOUR_EMAILJS_PUBLIC_KEY';
     const EMAILJS_SERVICE_ID = '';
@@ -1447,34 +1484,100 @@
     initFirebaseClient(resolveFirebaseConfig());
 
     // =========================================================================
-    // APPLE LIQUID GLASS TINT CONTROLLER & DYNAMIC TIME-OF-DAY SKY
+    // FORMATTING, CURRENCY SYMBOL, MONTH KEYS & NOTIFICATION UTILITIES
     // =========================================================================
-    let budgetBarChart = null;
-    let expenseDonutChart = null;
-    let backlogTrendChart = null;
+    function getCurrencySymbol() {
+      return appState.currencySymbol || '৳';
+    }
 
-    window.updateLiquidGlassTint = function (sliderValue) {
-      const val = Math.max(6, Math.min(100, Number(sliderValue) || 18));
-      localStorage.setItem('takaflow_glass_tint', String(val));
-      const root = document.documentElement;
-      const isDark = root.classList.contains('dark');
-      const alpha = (val / 100).toFixed(3);
-      const elevatedAlpha = Math.min(1, (val / 100) + (isDark ? 0.34 : 0.22)).toFixed(3);
-      const nestedAlpha = Math.min(1, (val / 100) * 0.9).toFixed(3);
-      const blurPx = Math.round(4 + (val / 100) * 18);
+    function getCurrencyCode() {
+      return appState.currencyCode || 'BDT';
+    }
 
-      root.style.setProperty('--lg-tint', alpha);
-      root.style.setProperty('--lg-blur', `${blurPx}px`);
-      if (isDark) {
-        root.style.setProperty('--lg-surface', `rgba(15, 23, 42, ${alpha})`);
-        root.style.setProperty('--lg-surface-elevated', `rgba(15, 23, 42, ${elevatedAlpha})`);
-        root.style.setProperty('--lg-surface-nested', `rgba(15, 23, 42, ${nestedAlpha})`);
-      } else {
-        root.style.setProperty('--lg-surface', `rgba(255, 255, 255, ${alpha})`);
-        root.style.setProperty('--lg-surface-elevated', `rgba(255, 255, 255, ${elevatedAlpha})`);
-        root.style.setProperty('--lg-surface-nested', `rgba(255, 255, 255, ${nestedAlpha})`);
+    function applyCurrencyUIState() {
+      const sym = getCurrencySymbol();
+      const code = getCurrencyCode();
+
+      const headerBadge = document.getElementById('header-currency-badge');
+      if (headerBadge) headerBadge.textContent = code === 'CUSTOM' ? sym : `${code} ${sym}`;
+
+      const navLogoSym = document.getElementById('nav-logo-symbol');
+      if (navLogoSym) navLogoSym.textContent = sym.slice(0, 2);
+
+      const activeBadge = document.getElementById('currency-active-badge');
+      if (activeBadge) activeBadge.textContent = code === 'CUSTOM' ? `Custom (${sym})` : `${code} (${sym})`;
+
+      const txAmountLabel = document.getElementById('tx-amount-label');
+      if (txAmountLabel) txAmountLabel.textContent = code === 'CUSTOM' ? `Amount (${sym})` : `Amount (${sym} ${code})`;
+
+      const catLimitsSub = document.getElementById('category-limits-subtitle');
+      if (catLimitsSub) catLimitsSub.textContent = `Click any cap amount (${sym}) to adjust monthly limit`;
+
+      const menuResetBtn = document.getElementById('menu-reset-btn');
+      if (menuResetBtn) menuResetBtn.textContent = `Reset All Data to ${sym}0`;
+
+      const backlogResetBtn = document.getElementById('backlog-reset-btn');
+      if (backlogResetBtn) backlogResetBtn.textContent = `Reset All to ${sym}0`;
+
+      const presetSel = document.getElementById('currency-preset-select');
+      const customInp = document.getElementById('currency-custom-input');
+      if (presetSel && customInp) {
+        const expectedVal = `${code}|${sym}`;
+        const hasOption = [...presetSel.options].some(o => o.value === expectedVal);
+        if (hasOption && code !== 'CUSTOM') {
+          presetSel.value = expectedVal;
+          customInp.classList.add('hidden');
+        } else {
+          presetSel.value = 'CUSTOM|custom';
+          customInp.value = sym;
+          customInp.classList.remove('hidden');
+        }
       }
+    }
+
+    window.setCurrencyPreset = function (val) {
+      const [code, sym] = String(val || 'BDT|৳').split('|');
+      const customInp = document.getElementById('currency-custom-input');
+      if (code === 'CUSTOM') {
+        if (customInp) {
+          customInp.classList.remove('hidden');
+          customInp.value = appState.currencySymbol || '৳';
+          customInp.focus();
+        }
+        appState.currencyCode = 'CUSTOM';
+        localStorage.setItem('takaflow_currency_code', 'CUSTOM');
+        applyCurrencyUIState();
+        renderAll();
+        return;
+      }
+
+      if (customInp) customInp.classList.add('hidden');
+      appState.currencyCode = code || 'BDT';
+      appState.currencySymbol = sym || '৳';
+      localStorage.setItem('takaflow_currency_code', appState.currencyCode);
+      localStorage.setItem('takaflow_currency_symbol', appState.currencySymbol);
+      applyCurrencyUIState();
+      renderAll();
+      showToast(`Currency changed to ${appState.currencyCode} (${appState.currencySymbol})`, 'info');
     };
+
+    window.setCustomCurrencySymbol = function (rawVal) {
+      const clean = String(rawVal || '').trim() || '৳';
+      appState.currencyCode = 'CUSTOM';
+      appState.currencySymbol = clean;
+      localStorage.setItem('takaflow_currency_code', 'CUSTOM');
+      localStorage.setItem('takaflow_currency_symbol', clean);
+      applyCurrencyUIState();
+      renderAll();
+    };
+
+    function formatBDT(amount) {
+      const num = Math.round(Number(amount) || 0);
+      const sign = num < 0 ? '-' : '';
+      const sym = getCurrencySymbol();
+      const locale = getCurrencyCode() === 'BDT' || getCurrencyCode() === 'INR' ? 'en-IN' : 'en-US';
+      return `${sign}${sym}${Math.abs(num).toLocaleString(locale)}`;
+    }
 
     const TOD_THEMES = {
       dawn: {
@@ -1548,39 +1651,9 @@
       applyTimeOfDayBackground();
     };
 
-    // Single-card pointer specular highlight (only active on the card currently under cursor)
-    let activeGlassCard = null;
-    document.addEventListener('pointermove', (e) => {
-      const card = e.target && e.target.closest ? e.target.closest('.liquid-glass') : null;
-      if (activeGlassCard && activeGlassCard !== card) {
-        activeGlassCard.style.setProperty('--gl-opacity', '0');
-        activeGlassCard = null;
-      }
-      if (card) {
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty('--gx', `${(e.clientX - rect.left).toFixed(1)}px`);
-        card.style.setProperty('--gy', `${(e.clientY - rect.top).toFixed(1)}px`);
-        card.style.setProperty('--gl-opacity', '1');
-        activeGlassCard = card;
-      }
-    }, { passive: true });
-
-    document.addEventListener('pointerleave', () => {
-      if (activeGlassCard) {
-        activeGlassCard.style.setProperty('--gl-opacity', '0');
-        activeGlassCard = null;
-      }
-    });
-
     // =========================================================================
     // FORMATTING, MONTH KEYS & NOTIFICATION UTILITIES
     // =========================================================================
-    function formatBDT(amount) {
-      const num = Math.round(Number(amount) || 0);
-      const sign = num < 0 ? '-' : '';
-      return `${sign}৳${Math.abs(num).toLocaleString('en-IN')}`;
-    }
-
     function getMonthKey(year = appState.selectedYear, monthIdx = appState.selectedMonthIndex) {
       return `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
     }
@@ -3020,7 +3093,7 @@
             <div class="flex items-center justify-between text-xs mb-1.5">
               <span class="font-mono font-semibold text-slate-800 dark:text-slate-200">${formatBDT(spent)} spent</span>
               <label class="flex items-center gap-1 text-slate-600 dark:text-slate-300">
-                <span>Cap: ৳</span>
+                <span>Cap: ${getCurrencySymbol()}</span>
                 <input type="number" min="0" step="100" value="${limit}" onchange="updateCategoryLimit('${cat.id}', this.value)" class="liquid-input w-20 px-2 py-0.5 rounded-xl text-right font-mono font-bold text-xs text-slate-900 dark:text-white outline-none" />
               </label>
             </div>
@@ -3034,8 +3107,9 @@
 
     function renderSavingsGoals() {
       const list = document.getElementById('savings-goals-list');
+      const sym = getCurrencySymbol();
       if (!appState.savingsGoals.length) {
-        list.innerHTML = `<p class="text-xs text-slate-600 dark:text-slate-300 text-center py-6">No savings goals yet. Click "+ New Goal" to set a target in ৳.</p>`;
+        list.innerHTML = `<p class="text-xs text-slate-600 dark:text-slate-300 text-center py-6">No savings goals yet. Click "+ New Goal" to set a target in ${sym}.</p>`;
         return;
       }
 
@@ -3051,7 +3125,7 @@
                 ${g.note ? `<p class="text-[11px] text-slate-600 dark:text-slate-300">${g.note}</p>` : ''}
               </div>
               <div class="flex items-center gap-1">
-                <button type="button" onclick="quickAddGoalFunds('${g.id}', 500)" class="liquid-pill px-2 py-0.5 rounded-xl text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-800 dark:text-emerald-200 border border-emerald-400/40 transition">+৳500</button>
+                <button type="button" onclick="quickAddGoalFunds('${g.id}', 500)" class="liquid-pill px-2 py-0.5 rounded-xl text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-800 dark:text-emerald-200 border border-emerald-400/40 transition">+${sym}500</button>
                 <button type="button" onclick="openGoalModal('${g.id}')" class="p-1 text-slate-500 hover:text-blue-600 text-xs">✎</button>
                 <button type="button" onclick="deleteSavingsGoal('${g.id}')" class="p-1 text-slate-500 hover:text-rose-600 text-xs">✕</button>
               </div>
@@ -3138,8 +3212,8 @@
         data: {
           labels,
           datasets: [
-            { label: 'Cap (৳)', data: capData, backgroundColor: 'rgba(148, 163, 184, 0.5)', borderRadius: 8 },
-            { label: 'Spent (৳)', data: actualData, backgroundColor: '#2563eb', borderRadius: 8 }
+            { label: `Cap (${getCurrencySymbol()})`, data: capData, backgroundColor: 'rgba(148, 163, 184, 0.5)', borderRadius: 8 },
+            { label: `Spent (${getCurrencySymbol()})`, data: actualData, backgroundColor: '#2563eb', borderRadius: 8 }
           ]
         },
         options: {
@@ -3189,7 +3263,7 @@
             tooltip: {
               callbacks: {
                 label: (ctx) => {
-                  if (!activeCats.length) return ' ৳0 (0%)';
+                  if (!activeCats.length) return ` ${getCurrencySymbol()}0 (0%)`;
                   const raw = Number(ctx.raw) || 0;
                   const pct = totalSpentAll > 0 ? ((raw / totalSpentAll) * 100).toFixed(1) : '0.0';
                   return ` ${formatBDT(raw)} (${pct}%)`;
@@ -3299,9 +3373,9 @@
           data: {
             labels: MONTHS.map(m => m.slice(0, 3)),
             datasets: [
-              { label: 'Income (৳)', data: monthlySummaries.map(r => r.inc), borderColor: '#10b981', backgroundColor: '#10b981', tension: 0.35 },
-              { label: 'Expenses (৳)', data: monthlySummaries.map(r => r.exp), borderColor: '#e11d48', backgroundColor: '#e11d48', tension: 0.35 },
-              { label: 'Travel Fare (৳)', data: monthlySummaries.map(r => r.trv), borderColor: '#2563eb', backgroundColor: '#2563eb', tension: 0.35 }
+              { label: `Income (${getCurrencySymbol()})`, data: monthlySummaries.map(r => r.inc), borderColor: '#10b981', backgroundColor: '#10b981', tension: 0.35 },
+              { label: `Expenses (${getCurrencySymbol()})`, data: monthlySummaries.map(r => r.exp), borderColor: '#e11d48', backgroundColor: '#e11d48', tension: 0.35 },
+              { label: `Travel Fare (${getCurrencySymbol()})`, data: monthlySummaries.map(r => r.trv), borderColor: '#2563eb', backgroundColor: '#2563eb', tension: 0.35 }
             ]
           },
           options: {
@@ -3333,7 +3407,7 @@
 
     window.exportMonthCSV = function () {
       const txs = getMonthTransactions();
-      const rows = [['Date', 'Type', 'Category', 'Travel Mode', 'Wallet/Method', 'Note', 'Amount (BDT)']];
+      const rows = [['Date', 'Type', 'Category', 'Travel Mode', 'Wallet/Method', 'Note', `Amount (${getCurrencyCode()})`]];
       txs.forEach(t => {
         const catName = (ALL_CATEGORIES_MAP[normalizeCategoryId(t.category, t.type)] || {}).name || t.category;
         rows.push([t.date, t.type, catName, t.subtag || '', t.method || '', t.note, t.amount]);
@@ -3345,7 +3419,7 @@
     window.exportFullYearCSV = function () {
       const yearPrefix = `${appState.selectedYear}-`;
       const txs = appState.transactions.filter(t => String(t.date || '').startsWith(yearPrefix));
-      const rows = [['Date', 'Type', 'Category', 'Travel Mode', 'Wallet/Method', 'Note', 'Amount (BDT)']];
+      const rows = [['Date', 'Type', 'Category', 'Travel Mode', 'Wallet/Method', 'Note', `Amount (${getCurrencyCode()})`]];
       txs.forEach(t => {
         const catName = (ALL_CATEGORIES_MAP[normalizeCategoryId(t.category, t.type)] || {}).name || t.category;
         rows.push([t.date, t.type, catName, t.subtag || '', t.method || '', t.note, t.amount]);
@@ -3379,6 +3453,12 @@
 
       const savedLegacy = localStorage.getItem('takaflow_legacy_theme') === 'true';
       applyLegacyThemeState(savedLegacy);
+
+      const savedCurrencyCode = localStorage.getItem('takaflow_currency_code') || 'BDT';
+      const savedCurrencySymbol = localStorage.getItem('takaflow_currency_symbol') || '৳';
+      appState.currencyCode = savedCurrencyCode;
+      appState.currencySymbol = savedCurrencySymbol;
+      applyCurrencyUIState();
 
       const tintVal = localStorage.getItem('takaflow_glass_tint') || '18';
       const sliderEl = document.getElementById('liquid-glass-slider');
