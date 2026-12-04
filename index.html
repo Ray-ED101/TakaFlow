@@ -669,17 +669,17 @@
         max-height: 14px; overflow: hidden;
       }
       /* Centre Add: raised blue circle above the pill (screenshot 1) */
-      #mobile-bottom-nav .nav-add-btn { flex: 0 0 68px; position: relative; overflow: visible; justify-content: flex-end; padding-bottom: 4px; }
+      #mobile-bottom-nav .nav-add-btn { flex: 0 0 60px; position: relative; overflow: visible; justify-content: flex-end; padding-bottom: 4px; }
       #mobile-bottom-nav .nav-add-circle {
-        position: absolute; left: 50%; top: -20px; transform: translateX(-50%);
-        width: 58px; height: 58px; border-radius: 9999px;
+        position: absolute; left: 50%; top: -18px; transform: translateX(-50%);
+        width: 48px; height: 48px; border-radius: 9999px;
         background: #2563eb; color: #ffffff;
         display: flex; align-items: center; justify-content: center;
-        border: 2px solid rgba(255, 255, 255, 0.45);
-        box-shadow: 0 12px 24px -6px rgba(37, 99, 235, 0.6), 0 2px 8px rgba(37, 99, 235, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.18), 0 0 26px 2px rgba(37, 99, 235, 0.55), 0 14px 28px -8px rgba(37, 99, 235, 0.65);
         transition: transform 0.2s ease, width 0.3s ease, height 0.3s ease;
       }
-      #mobile-bottom-nav .nav-add-circle svg { width: 28px; height: 28px; }
+      #mobile-bottom-nav .nav-add-circle svg { width: 24px; height: 24px; }
       #mobile-bottom-nav .nav-add-btn:active { background: transparent; }
       #mobile-bottom-nav .nav-add-btn:active .nav-add-circle { transform: translateX(-50%) scale(0.94); }
       html.dark #mobile-bottom-nav button { color: #cbd5e1; }
@@ -693,7 +693,7 @@
       }
       #mobile-bottom-nav.nav-shrunk button { min-height: 44px; }
       #mobile-bottom-nav.nav-shrunk button span:not(.nav-add-circle) { opacity: 0; max-height: 0; }
-      #mobile-bottom-nav.nav-shrunk .nav-add-circle { width: 52px; height: 52px; top: -16px; opacity: 1; max-height: none; }
+      #mobile-bottom-nav.nav-shrunk .nav-add-circle { width: 44px; height: 44px; top: -14px; opacity: 1; max-height: none; }
       @media (prefers-reduced-motion: reduce) {
         #mobile-bottom-nav, #mobile-bottom-nav button, #mobile-bottom-nav button span { transition: none; }
       }
@@ -1213,7 +1213,7 @@
             <form id="tx-form" class="space-y-4">
               <!-- Row 1: Type Toggle + Date + Amount -->
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                <div class="sm:col-span-5">
+                <div class="sm:col-span-6">
                   <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Entry Type</label>
                   <div class="liquid-glass-nested grid grid-cols-3 p-1 rounded-2xl">
                     <button type="button" id="type-expense-btn" onclick="setTxType('expense')" class="py-1.5 rounded-xl text-xs font-bold bg-rose-600/90 text-white shadow-sm transition">Expense</button>
@@ -1223,7 +1223,7 @@
                   <input type="hidden" id="tx-type" value="expense" />
                 </div>
 
-                <div class="sm:col-span-4">
+                <div class="sm:col-span-3">
                   <label for="tx-date" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Date</label>
                   <input type="date" id="tx-date" required class="liquid-input w-full px-3 py-2 rounded-2xl text-sm outline-none" />
                 </div>
