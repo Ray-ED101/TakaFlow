@@ -474,23 +474,18 @@
       height: 310px;
     }
 
-    /* --- Month strip cards (all sizes): swipeable deck like the --- */
-    /* --- Total Daily Expenses strip — fixed-width snap cards.   --- */
-    #month-strip-container { scroll-snap-type: x mandatory; scroll-padding: 0 12px; gap: 10px; }
-    #month-strip-container .month-card {
-      scroll-snap-align: start; flex: 0 0 auto; width: 120px; min-height: 50px;
-      padding: 8px 12px; border-radius: 16px;
-      display: flex; flex-direction: column; justify-content: center; gap: 1px;
+    /* --- Month strip pills (all sizes): one small horizontal swipe row. --- */
+    #month-strip-container {
+      display: flex; flex-wrap: nowrap; overflow-x: auto;
+      scroll-snap-type: x mandatory; scroll-padding: 0 12px; gap: 6px; padding-right: 12px;
     }
-    #month-strip-container .month-card-name {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+    #month-strip-container button {
+      scroll-snap-align: start; flex: 0 0 auto;
+      min-height: 36px; padding: 8px 14px; border-radius: 9999px;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap;
     }
-    #month-strip-container .month-card-dot { width: 6px; height: 6px; border-radius: 9999px; flex: 0 0 auto; }
-    #month-strip-container .month-card-sub {
-      font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap;
-      overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
-    }
+    #month-strip-container button .month-dot { width: 6px; height: 6px; border-radius: 9999px; flex: 0 0 auto; }
 
     /* ========================================================= */
     /* DEDICATED MOBILE LAYOUT — max-width 639px only.           */
@@ -503,7 +498,7 @@
       /* --- view switcher + year on a full-width row 2.              --- */
       #main-header { padding-top: 6px; padding-left: 8px; padding-right: 8px; }
       #main-header > div { padding-left: 10px; padding-right: 10px; padding-top: 8px; padding-bottom: 8px; border-radius: 20px; }
-      #main-header > div > div.flex { flex-wrap: wrap; gap: 8px; }
+      #main-header > div > div.flex:first-child { flex-wrap: wrap; gap: 8px; }
       #header-brand { flex: 1 1 auto; min-width: 0; order: 1; }
       #header-brand h1 { font-size: 16px; }
       #header-controls { order: 2; width: auto !important; flex: 0 0 auto; gap: 6px; }
@@ -517,9 +512,9 @@
       #user-display-name, #user-menu-btn > svg { display: none; }
       #user-dropdown-menu { width: min(72vw, 19rem); }
 
-      /* --- Month strip: compact swipeable cards, next card peeks in --- */
-      #month-strip-container { scroll-padding: 0 12px; padding-top: 4px; margin-top: 4px; padding-right: 12px; }
-      #month-strip-container .month-card { width: 112px; min-height: 46px; padding: 6px 12px; }
+      /* --- Month strip: small single-row pills, swipeable, never wraps --- */
+      #month-strip-container { flex-wrap: nowrap !important; scroll-padding: 0 12px; padding-top: 4px; margin-top: 4px; padding-right: 12px; }
+      #month-strip-container button { min-height: 36px; padding: 8px 14px; font-size: 12px; }
 
       /* --- Main content: tighter padding/gaps, room for bottom nav --- */
       #main-content { padding-left: 12px; padding-right: 12px; padding-top: 16px; padding-bottom: 110px; }
@@ -555,8 +550,8 @@
       #mobile-nav-blur {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 39; height: 118px;
         pointer-events: none;
-        backdrop-filter: blur(18px) saturate(180%);
-        -webkit-backdrop-filter: blur(18px) saturate(180%);
+        backdrop-filter: blur(20px) saturate(140%);
+        -webkit-backdrop-filter: blur(20px) saturate(140%);
         -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 45%, rgba(0,0,0,0) 100%);
         mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 45%, rgba(0,0,0,0) 100%);
       }
@@ -565,9 +560,9 @@
         display: flex; align-items: stretch;
         padding: 6px;
         border-radius: 9999px;
-        background: var(--lg-surface);
-        backdrop-filter: blur(var(--lg-blur, 22px)) saturate(215%) contrast(108%) brightness(1.04);
-        -webkit-backdrop-filter: blur(var(--lg-blur, 22px)) saturate(215%) contrast(108%) brightness(1.04);
+        background: rgba(255, 255, 255, 0.32);
+        backdrop-filter: blur(28px) saturate(140%) contrast(108%) brightness(1.08);
+        -webkit-backdrop-filter: blur(28px) saturate(140%) contrast(108%) brightness(1.08);
         border-top: 1.5px solid var(--lg-border-top);
         border-left: 1.25px solid var(--lg-border-side);
         border-right: 1.25px solid var(--lg-border-side);
@@ -575,6 +570,9 @@
         box-shadow: var(--lg-shadow), inset 0 1px 1px rgba(255, 255, 255, 0.8), inset 0 -1px 1px rgba(255, 255, 255, 0.15);
         transition: transform 0.3s ease, left 0.3s ease, right 0.3s ease, padding 0.3s ease;
         will-change: transform;
+      }
+      html.dark #mobile-bottom-nav {
+        background: rgba(15, 23, 42, 0.32);
       }
       /* Curved caustic edge refraction ring, same technique as .liquid-glass::after */
       #mobile-bottom-nav::after {
@@ -2841,16 +2839,14 @@
         const isSelected = idx === appState.selectedMonthIndex;
         const mTxs = getMonthTransactions(appState.selectedYear, idx);
         const hasData = mTxs.length > 0;
-        const spent = mTxs.reduce((sum, t) => sum + (t.type === 'expense' ? (Number(t.amount) || 0) : 0), 0);
-        const sub = hasData ? escapeHtml(formatBDT(spent)) : 'No entries';
         return `
-          <button type="button" onclick="selectMonth(${idx})" class="month-card liquid-pill text-left transition ${
+          <button type="button" onclick="selectMonth(${idx})" class="liquid-pill px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 shrink-0 ${
             isSelected
               ? 'bg-blue-600/90 text-white border border-blue-400/50'
               : 'bg-white/40 dark:bg-slate-800/45 text-slate-700 dark:text-slate-200 border border-white/45 dark:border-white/10 hover:bg-white/75 dark:hover:bg-slate-800/75'
           }">
-            <span class="month-card-name">${escapeHtml(mName.slice(0, 3))}<span class="month-card-dot ${isSelected ? 'bg-emerald-300' : 'bg-emerald-500'}" style="${hasData ? '' : 'visibility:hidden'}"></span></span>
-            <span class="month-card-sub ${isSelected ? 'text-blue-100' : 'text-slate-500 dark:text-slate-400'}">${sub}</span>
+            <span>${escapeHtml(mName.slice(0, 3))}</span>
+            ${hasData ? `<span class="month-dot ${isSelected ? 'bg-emerald-300' : 'bg-emerald-500'}"></span>` : ''}
           </button>
         `;
       }).join('');
