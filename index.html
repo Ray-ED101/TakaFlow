@@ -504,7 +504,7 @@
       #month-strip-container button { scroll-snap-align: start; min-height: 40px; padding: 10px 16px; }
 
       /* --- Main content: tighter padding/gaps, room for bottom nav --- */
-      #main-content { padding-left: 12px; padding-right: 12px; padding-top: 16px; padding-bottom: 96px; }
+      #main-content { padding-left: 12px; padding-right: 12px; padding-top: 16px; padding-bottom: 110px; }
       #main-content .space-y-6 > * + * { margin-top: 16px; }
       #main-content .grid.gap-6 { gap: 16px; }
       #main-content .liquid-glass { padding: 16px; border-radius: 24px; }
@@ -532,27 +532,54 @@
       #main-content img, #main-content canvas { max-width: 100%; }
       .chart-wrapper, .chart-wrapper-lg { height: 220px; }
 
-      /* --- Mobile bottom nav (hidden on sm+ via Tailwind sm:hidden) --- */
+      /* --- Mobile bottom nav: floating iOS-style glass pill (hidden on sm+ via Tailwind sm:hidden) --- */
+      /* Blur strip under the pill: fades page content scrolling beneath it (never blocks taps) */
+      #mobile-nav-blur {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 39; height: 118px;
+        pointer-events: none;
+        backdrop-filter: blur(14px) saturate(180%);
+        -webkit-backdrop-filter: blur(14px) saturate(180%);
+        -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 45%, rgba(0,0,0,0) 100%);
+        mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 45%, rgba(0,0,0,0) 100%);
+      }
       #mobile-bottom-nav {
-        position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+        position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 40;
         display: flex; align-items: stretch;
-        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+        padding: 6px;
+        border-radius: 9999px;
         background: var(--lg-surface-elevated);
-        backdrop-filter: blur(18px) saturate(225%);
-        -webkit-backdrop-filter: blur(18px) saturate(225%);
-        border-top: 1.5px solid var(--lg-border-top);
-        box-shadow: 0 -8px 24px -8px rgba(15, 23, 42, 0.25);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        border: 1px solid var(--lg-border-top);
+        box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.35), 0 2px 8px rgba(15, 23, 42, 0.12);
+        transition: transform 0.3s ease, left 0.3s ease, right 0.3s ease, padding 0.3s ease;
+        will-change: transform;
       }
       #mobile-bottom-nav button {
         flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-        gap: 2px; min-height: 52px; border-radius: 14px;
+        gap: 2px; min-height: 52px; border-radius: 9999px;
         font-size: 10px; font-weight: 700; color: #475569;
         background: transparent; border: none; cursor: pointer;
+        transition: min-height 0.3s ease;
+      }
+      #mobile-bottom-nav button span {
+        transition: opacity 0.25s ease, max-height 0.3s ease;
+        max-height: 14px; overflow: hidden;
       }
       html.dark #mobile-bottom-nav button { color: #cbd5e1; }
       #mobile-bottom-nav button:active { background: rgba(59, 130, 246, 0.15); color: #2563eb; }
       html.dark #mobile-bottom-nav button:active { color: #60a5fa; }
       #mobile-bottom-nav button svg { width: 22px; height: 22px; }
+      /* Shrunk state: smaller pill, icon-only buttons — applied when scrolling down */
+      #mobile-bottom-nav.nav-shrunk {
+        left: 28px; right: 28px; padding: 4px;
+        transform: scale(0.92);
+      }
+      #mobile-bottom-nav.nav-shrunk button { min-height: 44px; }
+      #mobile-bottom-nav.nav-shrunk button span { opacity: 0; max-height: 0; }
+      @media (prefers-reduced-motion: reduce) {
+        #mobile-bottom-nav, #mobile-bottom-nav button, #mobile-bottom-nav button span { transition: none; }
+      }
     }
   </style>
 </head>
@@ -3545,11 +3572,32 @@
           }
         });
       }
+
+      /* --- Mobile pill nav: shrink on scroll down, full size on scroll up --- */
+      (function initMobileNavShrink() {
+        const nav = document.getElementById('mobile-bottom-nav');
+        if (!nav) return;
+        let lastY = window.scrollY || 0;
+        let ticking = false;
+        function onScroll() {
+          const y = window.scrollY || 0;
+          const delta = y - lastY;
+          if (Math.abs(delta) < 8) { ticking = false; return; }
+          if (delta > 0 && y > 80) nav.classList.add('nav-shrunk');
+          else nav.classList.remove('nav-shrunk');
+          lastY = y;
+          ticking = false;
+        }
+        window.addEventListener('scroll', function () {
+          if (!ticking) { ticking = true; window.requestAnimationFrame(onScroll); }
+        }, { passive: true });
+      })();
     })();
   </script>
   <!-- ========================================================= -->
   <!-- MOBILE-ONLY BOTTOM NAV (hidden on sm+ via Tailwind)       -->
   <!-- ========================================================= -->
+  <div id="mobile-nav-blur" class="sm:hidden" aria-hidden="true"></div>
   <nav id="mobile-bottom-nav" class="sm:hidden" aria-label="Mobile navigation">
     <button type="button" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" aria-label="Home">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V10"/></svg>
