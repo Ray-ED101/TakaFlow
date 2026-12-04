@@ -537,8 +537,8 @@
       #mobile-nav-blur {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 39; height: 118px;
         pointer-events: none;
-        backdrop-filter: blur(18px) saturate(180%);
-        -webkit-backdrop-filter: blur(18px) saturate(180%);
+        backdrop-filter: blur(14px) saturate(180%);
+        -webkit-backdrop-filter: blur(14px) saturate(180%);
         -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 45%, rgba(0,0,0,0) 100%);
         mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.85) 45%, rgba(0,0,0,0) 100%);
       }
@@ -547,44 +547,13 @@
         display: flex; align-items: stretch;
         padding: 6px;
         border-radius: 9999px;
-        background: var(--lg-surface);
-        backdrop-filter: blur(var(--lg-blur, 22px)) saturate(215%) contrast(108%) brightness(1.04);
-        -webkit-backdrop-filter: blur(var(--lg-blur, 22px)) saturate(215%) contrast(108%) brightness(1.04);
-        border-top: 1.5px solid var(--lg-border-top);
-        border-left: 1.25px solid var(--lg-border-side);
-        border-right: 1.25px solid var(--lg-border-side);
-        border-bottom: 1.25px solid var(--lg-border-bottom);
-        box-shadow: var(--lg-shadow), inset 0 1px 1px rgba(255, 255, 255, 0.8), inset 0 -1px 1px rgba(255, 255, 255, 0.15);
+        background: var(--lg-surface-elevated);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        border: 1px solid var(--lg-border-top);
+        box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.35), 0 2px 8px rgba(15, 23, 42, 0.12);
         transition: transform 0.3s ease, left 0.3s ease, right 0.3s ease, padding 0.3s ease;
         will-change: transform;
-      }
-      /* Curved caustic edge refraction ring, same technique as .liquid-glass::after */
-      #mobile-bottom-nav::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        pointer-events: none;
-        padding: 1.5px;
-        background: linear-gradient(
-          135deg,
-          rgba(255, 255, 255, 0.92) 0%,
-          rgba(255, 255, 255, 0.12) 28%,
-          rgba(255, 255, 255, 0.04) 68%,
-          rgba(255, 255, 255, 0.65) 100%
-        );
-        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-        -webkit-mask-composite: xor;
-        mask-composite: exclude;
-      }
-      html.dark #mobile-bottom-nav::after {
-        background: linear-gradient(
-          135deg,
-          rgba(255, 255, 255, 0.55) 0%,
-          rgba(255, 255, 255, 0.08) 26%,
-          rgba(255, 255, 255, 0.02) 70%,
-          rgba(255, 255, 255, 0.35) 100%
-        );
       }
       #mobile-bottom-nav button {
         flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -2359,24 +2328,10 @@
       if (menu) menu.classList.add('hidden');
     };
 
-    /* Mobile pill nav Menu: the dropdown lives in the header at the top of the
-       page, so scroll back up first, then open it — and stopPropagation so the
-       document click listener below does not close it again in the same tap. */
-    window.openMobileMenu = function (event) {
-      if (event) event.stopPropagation();
-      const menu = document.getElementById('user-dropdown-menu');
-      if (!menu) return;
-      if (!menu.classList.contains('hidden')) { menu.classList.add('hidden'); return; }
-      if ((window.scrollY || 0) <= 10) { menu.classList.remove('hidden'); return; }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      setTimeout(function () { menu.classList.remove('hidden'); }, 450);
-    };
-
     document.addEventListener('click', (e) => {
       const menu = document.getElementById('user-dropdown-menu');
       const btn = document.getElementById('user-menu-btn');
-      const mobileBtn = document.getElementById('mobile-menu-btn');
-      if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target) && !(mobileBtn && mobileBtn.contains(e.target))) {
+      if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
         menu.classList.add('hidden');
       }
     });
@@ -3656,7 +3611,7 @@
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
       <span>Months</span>
     </button>
-    <button type="button" id="mobile-menu-btn" onclick="openMobileMenu(event)" aria-label="Menu">
+    <button type="button" onclick="toggleUserMenu()" aria-label="Menu">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
       <span>Menu</span>
     </button>
