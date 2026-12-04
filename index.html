@@ -516,6 +516,40 @@
       #month-strip-container { flex-wrap: nowrap !important; scroll-padding: 0 12px; padding-top: 4px; margin-top: 4px; padding-right: 12px; }
       #month-strip-container button { min-height: 36px; padding: 8px 14px; font-size: 12px; }
 
+      /* --- iOS-style frost (mobile only): real blur + milky translucent --- */
+      /* --- glass, like the native year menu. Neutral white/dark only,  --- */
+      /* --- no blue tint. Global --lg-blur/--lg-tint untouched, so the  --- */
+      /* --- tint slider and desktop keep working as before.           --- */
+      .liquid-glass {
+        background: rgba(255, 255, 255, 0.24) !important;
+        backdrop-filter: blur(24px) saturate(160%) contrast(105%) brightness(1.06);
+        -webkit-backdrop-filter: blur(24px) saturate(160%) contrast(105%) brightness(1.06);
+      }
+      html.dark .liquid-glass { background: rgba(15, 23, 42, 0.28) !important; }
+      .liquid-glass-elevated {
+        background: rgba(255, 255, 255, 0.28) !important;
+        backdrop-filter: blur(24px) saturate(160%) contrast(105%) brightness(1.06);
+        -webkit-backdrop-filter: blur(24px) saturate(160%) contrast(105%) brightness(1.06);
+      }
+      html.dark .liquid-glass-elevated { background: rgba(15, 23, 42, 0.32) !important; }
+      .liquid-glass-nested {
+        background: rgba(255, 255, 255, 0.18) !important;
+        backdrop-filter: blur(24px) saturate(160%) contrast(105%) brightness(1.06);
+        -webkit-backdrop-filter: blur(24px) saturate(160%) contrast(105%) brightness(1.06);
+      }
+      html.dark .liquid-glass-nested { background: rgba(15, 23, 42, 0.20) !important; }
+      /* Frosted chips: stronger blur on every pill; backgrounds only     */
+      /* lightened for the neutral month pills + Sync/Export buttons, so  */
+      /* the blue selected month and other coloured states stay intact.   */
+      .liquid-pill {
+        backdrop-filter: blur(20px) saturate(150%) brightness(1.05);
+        -webkit-backdrop-filter: blur(20px) saturate(150%) brightness(1.05);
+      }
+      #month-strip-container button:not([class*="bg-blue-600"]) { background-color: rgba(255, 255, 255, 0.28); }
+      html.dark #month-strip-container button:not([class*="bg-blue-600"]) { background-color: rgba(15, 23, 42, 0.28); }
+      #month-actions button { background-color: rgba(255, 255, 255, 0.28); }
+      html.dark #month-actions button { background-color: rgba(15, 23, 42, 0.28); }
+
       /* --- Main content: tighter padding/gaps, room for bottom nav --- */
       #main-content { padding-left: 12px; padding-right: 12px; padding-top: 16px; padding-bottom: 110px; }
       #main-content .space-y-6 > * + * { margin-top: 16px; }
