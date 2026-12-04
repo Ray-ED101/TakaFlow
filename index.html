@@ -487,6 +487,18 @@
     }
     #month-strip-container button .month-dot { width: 6px; height: 6px; border-radius: 9999px; flex: 0 0 auto; }
 
+    /* --- Wallet balances: horizontal swipe strip (all sizes), like the --- */
+    /* --- month pills / daily-expenses strip — fixed-width snap cards. --- */
+    #wallet-balances-grid {
+      display: flex; flex-wrap: nowrap; overflow-x: auto;
+      scroll-snap-type: x mandatory; scroll-padding: 0 12px; gap: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+    #wallet-balances-grid > div {
+      flex: 0 0 auto; width: 155px; min-width: 0;
+      scroll-snap-align: start;
+    }
+
     /* ========================================================= */
     /* DEDICATED MOBILE LAYOUT — max-width 639px only.           */
     /* Desktop (>=640px) is untouched by everything below.       */
@@ -514,6 +526,7 @@
 
       /* --- Month strip: small single-row pills, swipeable, never wraps --- */
       #month-strip-container { flex-wrap: nowrap !important; scroll-padding: 0 12px; padding-top: 4px; margin-top: 4px; padding-right: 12px; }
+      #wallet-balances-grid > div { width: 150px; }
       #month-strip-container button { min-height: 36px; padding: 8px 14px; font-size: 12px; }
 
       /* --- iOS-style frost (mobile only): real blur + milky translucent --- */
@@ -570,6 +583,14 @@
       /* --- Forms: full-width, 44px touch targets --- */
       #tx-form .liquid-input { min-height: 44px; }
       #tx-form input[type="date"], #tx-form input[type="number"], #tx-form select { min-height: 44px; }
+      /* Date input overflow fix: a native date input's min-content width can
+         push it out of its grid cell (and widen the whole card) on iOS.
+         Neutralise it — grid children and inputs may shrink to the cell. */
+      #tx-form, #tx-form .grid, #tx-form .grid > div { min-width: 0; max-width: 100%; }
+      #tx-form input, #tx-form select { min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; }
+      #tx-form input[type="date"] { min-width: 0; max-width: 100%; }
+      #tx-form input[type="date"]::-webkit-calendar-picker-indicator { flex-shrink: 0; }
+      div:has(> form#tx-form) { min-width: 0; overflow-x: clip; }
       #tx-form button[type="submit"] { width: 100%; min-height: 44px; }
       #tx-form .liquid-glass-nested button { min-height: 40px; }
 
@@ -591,7 +612,7 @@
       }
       #mobile-bottom-nav {
         position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 40;
-        display: flex; align-items: stretch;
+        display: flex; align-items: stretch; overflow: visible;
         padding: 6px;
         border-radius: 9999px;
         background: rgba(255, 255, 255, 0.32);
@@ -643,10 +664,24 @@
         background: transparent; border: none; cursor: pointer;
         transition: min-height 0.3s ease;
       }
-      #mobile-bottom-nav button span {
+      #mobile-bottom-nav button span:not(.nav-add-circle) {
         transition: opacity 0.25s ease, max-height 0.3s ease;
         max-height: 14px; overflow: hidden;
       }
+      /* Centre Add: raised blue circle above the pill (screenshot 1) */
+      #mobile-bottom-nav .nav-add-btn { flex: 0 0 68px; position: relative; overflow: visible; justify-content: flex-end; padding-bottom: 4px; }
+      #mobile-bottom-nav .nav-add-circle {
+        position: absolute; left: 50%; top: -20px; transform: translateX(-50%);
+        width: 58px; height: 58px; border-radius: 9999px;
+        background: #2563eb; color: #ffffff;
+        display: flex; align-items: center; justify-content: center;
+        border: 2px solid rgba(255, 255, 255, 0.45);
+        box-shadow: 0 12px 24px -6px rgba(37, 99, 235, 0.6), 0 2px 8px rgba(37, 99, 235, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+        transition: transform 0.2s ease, width 0.3s ease, height 0.3s ease;
+      }
+      #mobile-bottom-nav .nav-add-circle svg { width: 28px; height: 28px; }
+      #mobile-bottom-nav .nav-add-btn:active { background: transparent; }
+      #mobile-bottom-nav .nav-add-btn:active .nav-add-circle { transform: translateX(-50%) scale(0.94); }
       html.dark #mobile-bottom-nav button { color: #cbd5e1; }
       #mobile-bottom-nav button:active { background: rgba(59, 130, 246, 0.15); color: #2563eb; }
       html.dark #mobile-bottom-nav button:active { color: #60a5fa; }
@@ -657,7 +692,8 @@
         transform: scale(0.92);
       }
       #mobile-bottom-nav.nav-shrunk button { min-height: 44px; }
-      #mobile-bottom-nav.nav-shrunk button span { opacity: 0; max-height: 0; }
+      #mobile-bottom-nav.nav-shrunk button span:not(.nav-add-circle) { opacity: 0; max-height: 0; }
+      #mobile-bottom-nav.nav-shrunk .nav-add-circle { width: 52px; height: 52px; top: -16px; opacity: 1; max-height: none; }
       @media (prefers-reduced-motion: reduce) {
         #mobile-bottom-nav, #mobile-bottom-nav button, #mobile-bottom-nav button span { transition: none; }
       }
@@ -1123,7 +1159,7 @@
       </div>
 
       <!-- Wallet / Account Balances Strip -->
-      <div class="liquid-glass p-4 sm:p-5 rounded-[28px]">
+      <div id="wallet-balances-card" class="liquid-glass p-4 sm:p-5 rounded-[28px]">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h3 class="text-sm font-bold text-slate-900 dark:text-white">Wallet & Account Balances (Cumulative)</h3>
@@ -1131,7 +1167,7 @@
           </div>
           <span id="total-wallets-balance" class="liquid-pill px-3 py-1 rounded-2xl text-xs font-mono font-extrabold bg-white/55 dark:bg-slate-800/55 text-slate-900 dark:text-slate-100 border border-white/55 dark:border-white/15">Total Liquidity: ৳0</span>
         </div>
-        <div id="wallet-balances-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div id="wallet-balances-grid" class="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar">
           <!-- Populated dynamically -->
         </div>
       </div>
@@ -1269,7 +1305,7 @@
           </div>
 
           <!-- Monthly Transactions Ledger Card -->
-          <div class="liquid-glass p-5 sm:p-6 rounded-[28px]">
+          <div id="tx-history-card" class="liquid-glass p-5 sm:p-6 rounded-[28px]">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
                 <h3 class="text-base font-bold text-slate-900 dark:text-white">Transaction History</h3>
@@ -3698,13 +3734,17 @@
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V10"/></svg>
       <span>Home</span>
     </button>
-    <button type="button" onclick="document.getElementById('tx-form').scrollIntoView({behavior: 'smooth', block: 'start'})" aria-label="Add entry">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    <button type="button" onclick="document.getElementById('wallet-balances-card').scrollIntoView({behavior: 'smooth', block: 'start'})" aria-label="Balance">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+      <span>Balance</span>
+    </button>
+    <button type="button" class="nav-add-btn" onclick="document.getElementById('tx-form').scrollIntoView({behavior: 'smooth', block: 'start'})" aria-label="Add entry">
+      <span class="nav-add-circle"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v14M5 12h14"/></svg></span>
       <span>Add</span>
     </button>
-    <button type="button" onclick="switchView('monthly'); document.getElementById('month-strip-container').scrollIntoView({behavior: 'smooth', block: 'start'})" aria-label="Months">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-      <span>Months</span>
+    <button type="button" onclick="document.getElementById('tx-history-card').scrollIntoView({behavior: 'smooth', block: 'start'})" aria-label="Transactions">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      <span>Transactions</span>
     </button>
     <button type="button" id="mobile-menu-btn" onclick="openMobileMenu(event)" aria-label="Menu">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
