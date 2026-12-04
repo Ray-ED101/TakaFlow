@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TakaFlow — Email Action</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; background: #0b1120; }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen flex items-center justify-center p-4 antialiased">
+  <div class="w-full max-w-md bg-slate-800/80 border border-white/10 rounded-[28px] p-6 sm:p-8 shadow-2xl">
+    <div class="flex items-center gap-3 mb-5">
+      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-2xl font-black">৳</div>
+      <div>
+        <h1 class="text-xl font-extrabold tracking-tight">TakaFlow BDT</h1>
+        <p class="text-xs text-slate-400">Email action</p>
+      </div>
+    </div>
+
+    <div id="status-box" class="mb-4 p-3 rounded-2xl bg-blue-500/15 border border-blue-400/30 text-xs text-blue-200 font-medium">Checking your link…</div>
+    <div id="error-box" class="hidden mb-4 p-3 rounded-2xl bg-rose-500/15 border border-rose-400/30 text-xs text-rose-200 font-medium"></div>
+
+    <!-- Reset password form -->
+    <form id="reset-form" class="hidden space-y-4">
+      <p class="text-sm text-slate-300">Reset the password for <strong id="reset-email" class="text-white"></strong></p>
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">New password</label>
+        <input type="password" id="new-password" minlength="8" required placeholder="At least 8 characters" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-900 border border-slate-700 outline-none focus:border-blue-500" />
+      </div>
+      <button type="submit" class="w-full py-3 rounded-2xl text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white transition">Set new password</button>
+    </form>
+
+    <!-- Verify email -->
+    <div id="verify-box" class="hidden space-y-4">
+      <p class="text-sm text-slate-300">Tap below to verify your email address.</p>
+      <button id="verify-btn" type="button" class="w-full py-3 rounded-2xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Verify my email</button>
+    </div>
+
+    <!-- Recover email -->
+    <div id="recover-box" class="hidden space-y-4">
+      <p class="text-sm text-slate-300">This link will restore your previous email address.</p>
+      <button id="recover-btn" type="button" class="w-full py-3 rounded-2xl text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white transition">Restore my email address</button>
+    </div>
+
+    <div id="done-box" class="hidden space-y-4">
+      <p id="done-text" class="text-sm text-emerald-300 font-semibold"></p>
+      <a href="./" class="block text-center w-full py-3 rounded-2xl text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white transition">Back to TakaFlow — Sign in</a>
+    </div>
+
+    <p class="mt-5 text-center text-xs text-slate-500">If this link says it has expired, go back to TakaFlow and request a new one — links work only once, and only for about an hour.</p>
+  </div>
+
+  <script src="config.js"></script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {
+      getAuth,
+      verifyPasswordResetCode,
+      confirmPasswordReset,
+      applyActionCode,
+      checkActionCode
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+
+    const statusBox = document.getElementById('status-box');
+    const errorBox = document.getElementById('error-box');
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.remove('hidden');
+      statusBox.classList.add('hidden');
+    }
+    function showStatus(msg) {
+      statusBox.textContent = msg;
+      statusBox.classList.remove('hidden');
+    }
+
+    // NOTE: We deliberately ignore the apiKey in the link URL.
+    // Firebase's backend still embeds the OLD, deleted key in its
+    // email links. This handler instead uses the NEW key from
+    // config.js (loaded above), which is valid for Identity Toolkit.
+    function resolveConfig() {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const parsed = JSON.parse(__firebase_config);
+          if (parsed && parsed.apiKey && parsed.projectId && parsed.authDomain) return parsed;
+        }
+      } catch {}
+      return null;
+    }
+
+    const cfg = resolveConfig();
+    if (!cfg) {
+      showError('Firebase is not configured on this page. config.js is missing or empty.');
+      throw new Error('No Firebase config');
+    }
+
+    const app = initializeApp(cfg);
+    const auth = getAuth(app);
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('mode');
+    const oobCode = params.get('oobCode');
+
+    if (!oobCode || !mode) {
+      showError('This link is incomplete. Please request a new link from TakaFlow.');
+    } else if (mode === 'resetPassword') {
+      try {
+        const email = await verifyPasswordResetCode(auth, oobCode);
+        showStatus('Link verified. Choose a new password below.');
+        document.getElementById('reset-email').textContent = email;
+        document.getElementById('reset-form').classList.remove('hidden');
+        document.getElementById('reset-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const pw = document.getElementById('new-password').value || '';
+          if (pw.length < 8) { showError('Password must be at least 8 characters.'); return; }
+          try {
+            await confirmPasswordReset(auth, oobCode, pw);
+            document.getElementById('reset-form').classList.add('hidden');
+            statusBox.classList.add('hidden');
+            document.getElementById('done-text').textContent = 'Password updated. You can now sign in with your new password.';
+            document.getElementById('done-box').classList.remove('hidden');
+          } catch (err) {
+            showError('Could not reset the password: ' + (err && err.message ? err.message : err.code || 'unknown error'));
+          }
+        });
+      } catch (err) {
+        showError('This reset link has expired or has already been used. Please request a new one from TakaFlow.');
+      }
+    } else if (mode === 'verifyEmail') {
+      showStatus('Tap the button below to verify your email. Do not refresh this page.');
+      document.getElementById('verify-box').classList.remove('hidden');
+      document.getElementById('verify-btn').addEventListener('click', async (e) => {
+        e.target.disabled = true;
+        try {
+          await applyActionCode(auth, oobCode);
+          document.getElementById('verify-box').classList.add('hidden');
+          statusBox.classList.add('hidden');
+          document.getElementById('done-text').textContent = 'Email verified. You can now sign in.';
+          document.getElementById('done-box').classList.remove('hidden');
+        } catch (err) {
+          e.target.disabled = false;
+          showError('This verification link has expired or has already been used. Please request a new one.');
+        }
+      });
+    } else if (mode === 'recoverEmail') {
+      try {
+        await checkActionCode(auth, oobCode);
+        showStatus('Link verified. Tap below to restore your email address.');
+        document.getElementById('recover-box').classList.remove('hidden');
+        document.getElementById('recover-btn').addEventListener('click', async (e) => {
+          e.target.disabled = true;
+          try {
+            await applyActionCode(auth, oobCode);
+            document.getElementById('recover-box').classList.add('hidden');
+            statusBox.classList.add('hidden');
+            document.getElementById('done-text').textContent = 'Email address restored. You can now sign in.';
+            document.getElementById('done-box').classList.remove('hidden');
+          } catch (err) {
+            e.target.disabled = false;
+            showError('This link has expired or has already been used.');
+          }
+        });
+      } catch (err) {
+        showError('This link has expired or has already been used. Please request a new one.');
+      }
+    } else {
+      showError('Unknown link type. Please request a new link from TakaFlow.');
+    }
+  </script>
+</body>
+</html>
