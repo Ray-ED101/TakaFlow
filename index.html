@@ -473,6 +473,87 @@
       width: 100%;
       height: 310px;
     }
+
+    /* ========================================================= */
+    /* DEDICATED MOBILE LAYOUT — max-width 639px only.           */
+    /* Desktop (>=640px) is untouched by everything below.       */
+    /* ========================================================= */
+    @media (max-width: 639px) {
+      html, body { overflow-x: hidden; }
+
+      /* --- Slim sticky header: brand + sync/theme/avatar on row 1, --- */
+      /* --- view switcher + year on a full-width row 2.              --- */
+      #main-header { padding-top: 6px; padding-left: 8px; padding-right: 8px; }
+      #main-header > div { padding-left: 10px; padding-right: 10px; padding-top: 8px; padding-bottom: 8px; border-radius: 20px; }
+      #main-header > div > div.flex { flex-wrap: wrap; gap: 8px; }
+      #header-brand { flex: 1 1 auto; min-width: 0; order: 1; }
+      #header-brand h1 { font-size: 16px; }
+      #header-controls { order: 2; width: auto !important; flex: 0 0 auto; gap: 6px; }
+      #header-controls > div:first-child { gap: 6px; }
+      #header-view-row { order: 3; width: 100%; flex: 1 1 100%; }
+      #header-view-row .liquid-glass-nested { flex: 1 1 auto; }
+      #header-import-btn, #legacy-theme-toggle { display: none !important; }
+      #cloud-sync-btn { padding: 7px; }
+      #theme-toggle { padding: 7px; }
+      #user-menu-btn { max-width: none; padding: 2px 6px 2px 2px; gap: 0; }
+      #user-display-name, #user-menu-btn > svg { display: none; }
+      #user-dropdown-menu { width: min(72vw, 19rem); }
+
+      /* --- Month strip: 40px touch targets, scroll-snap, no half pills --- */
+      #month-strip-container { scroll-snap-type: x mandatory; scroll-padding: 0 12px; padding-top: 8px; margin-top: 8px; }
+      #month-strip-container button { scroll-snap-align: start; min-height: 40px; padding: 10px 16px; }
+
+      /* --- Main content: tighter padding/gaps, room for bottom nav --- */
+      #main-content { padding-left: 12px; padding-right: 12px; padding-top: 16px; padding-bottom: 96px; }
+      #main-content .space-y-6 > * + * { margin-top: 16px; }
+      #main-content .grid.gap-6 { gap: 16px; }
+      #main-content .liquid-glass { padding: 16px; border-radius: 24px; }
+      #month-heading-bar { flex-direction: column; align-items: stretch; gap: 10px; }
+      #month-heading-bar h2 { font-size: 20px; }
+      #month-actions { flex-direction: column; width: 100%; align-items: stretch; }
+      #month-actions button { width: 100%; min-height: 44px; justify-content: center; }
+
+      /* --- KPI cards: compact 2x2, all four on one phone screen --- */
+      #kpi-grid { gap: 10px; }
+      #kpi-grid > div { padding: 14px !important; border-radius: 24px; }
+      #kpi-grid > div span { font-size: 10px; }
+      #kpi-grid > div .text-2xl { font-size: 20px; line-height: 28px; margin-top: 6px; }
+      #kpi-grid > div p { font-size: 11px; }
+
+      /* --- Forms: full-width, 44px touch targets --- */
+      #tx-form .liquid-input { min-height: 44px; }
+      #tx-form input[type="date"], #tx-form input[type="number"], #tx-form select { min-height: 44px; }
+      #tx-form button[type="submit"] { width: 100%; min-height: 44px; }
+      #tx-form .liquid-glass-nested button { min-height: 40px; }
+
+      /* --- Tables: scroll inside their card, never widen the page --- */
+      #tx-table-scroll-container, #backlog-view .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+      #tx-table-scroll-container table, #backlog-view table { min-width: 560px; }
+      #main-content img, #main-content canvas { max-width: 100%; }
+      .chart-wrapper, .chart-wrapper-lg { height: 220px; }
+
+      /* --- Mobile bottom nav (hidden on sm+ via Tailwind sm:hidden) --- */
+      #mobile-bottom-nav {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+        display: flex; align-items: stretch;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+        background: var(--lg-surface-elevated);
+        backdrop-filter: blur(18px) saturate(225%);
+        -webkit-backdrop-filter: blur(18px) saturate(225%);
+        border-top: 1.5px solid var(--lg-border-top);
+        box-shadow: 0 -8px 24px -8px rgba(15, 23, 42, 0.25);
+      }
+      #mobile-bottom-nav button {
+        flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 2px; min-height: 52px; border-radius: 14px;
+        font-size: 10px; font-weight: 700; color: #475569;
+        background: transparent; border: none; cursor: pointer;
+      }
+      html.dark #mobile-bottom-nav button { color: #cbd5e1; }
+      #mobile-bottom-nav button:active { background: rgba(59, 130, 246, 0.15); color: #2563eb; }
+      html.dark #mobile-bottom-nav button:active { color: #60a5fa; }
+      #mobile-bottom-nav button svg { width: 22px; height: 22px; }
+    }
   </style>
 </head>
 <body class="text-slate-900 dark:text-slate-100 min-h-screen antialiased selection:bg-blue-500 selection:text-white">
@@ -720,7 +801,7 @@
     <div class="liquid-glass max-w-7xl mx-auto rounded-[24px] sm:rounded-[28px] px-3.5 sm:px-5 py-2.5 sm:py-3">
       <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <!-- Brand Identity -->
-        <div class="flex items-center gap-2.5">
+        <div id="header-brand" class="flex items-center gap-2.5">
           <svg class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl shadow-md shadow-blue-600/25 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="tfNavGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
@@ -742,7 +823,7 @@
         </div>
 
         <!-- View Mode Switcher & Year Selector -->
-        <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
+        <div id="header-view-row" class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
           <div class="liquid-glass-nested flex items-center p-1 rounded-xl sm:rounded-2xl flex-1 sm:flex-initial">
             <button id="tab-monthly-btn" onclick="switchView('monthly')" class="flex-1 sm:flex-initial px-2.5 sm:px-3.5 py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap transition flex items-center justify-center gap-1.5 bg-white/85 dark:bg-slate-800/85 text-blue-600 dark:text-blue-400 shadow-sm">
               <span>Monthly View</span>
@@ -761,7 +842,7 @@
         </div>
 
         <!-- Right Controls: Live Sync Status, Import/Export, Legacy Toggle, Theme & User Profile -->
-        <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto">
+        <div id="header-controls" class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <button id="cloud-sync-btn" onclick="resyncFromCloud()" title="Sync Status — Click to force refresh from Cloud" class="liquid-pill px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-200 border border-emerald-400/40 transition flex items-center gap-1.5 shrink-0">
               <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
@@ -769,7 +850,7 @@
               <svg id="cloud-sync-icon" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             </button>
 
-            <button onclick="openBackupModal()" title="Import or Export JSON Data" class="liquid-pill px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-semibold bg-blue-500/15 hover:bg-blue-500/25 text-blue-800 dark:text-blue-200 border border-blue-400/40 transition flex items-center gap-1.5 shrink-0">
+            <button id="header-import-btn" onclick="openBackupModal()" title="Import or Export JSON Data" class="liquid-pill px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl text-xs font-semibold bg-blue-500/15 hover:bg-blue-500/25 text-blue-800 dark:text-blue-200 border border-blue-400/40 transition flex items-center gap-1.5 shrink-0">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
               <span class="hidden md:inline">Import / Export</span>
             </button>
@@ -879,18 +960,18 @@
   <!-- ========================================================= -->
   <!-- MAIN APPLICATION CONTAINER                                -->
   <!-- ========================================================= -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main id="main-content" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
     <!-- VIEW 1: MONTHLY BUDGET & EXPENSE DASHBOARD -->
     <div id="monthly-view" class="space-y-6">
 
       <!-- Month Heading & Quick Actions Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
+      <div id="month-heading-bar" class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="active-month-heading" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">December 2026</h2>
           <p class="text-xs text-slate-600 dark:text-slate-300">Monthly cash flow, daily travel fare tracking, category limits & wallet balances</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div id="month-actions" class="flex items-center gap-2">
           <button type="button" onclick="copyLimitsFromPreviousMonth()" class="liquid-pill px-3.5 py-2 rounded-2xl text-xs font-semibold bg-white/45 dark:bg-slate-800/45 border border-white/55 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:bg-white/75 dark:hover:bg-slate-800/75 transition">
             Sync Prev Month Caps
           </button>
@@ -901,7 +982,7 @@
       </div>
 
       <!-- Top 4 KPI Summary Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div id="kpi-grid" class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div class="liquid-glass p-5 rounded-[26px]">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Monthly Income</span>
           <div id="kpi-income" class="mt-3 text-2xl font-extrabold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">৳0</div>
@@ -2681,6 +2762,16 @@
           </button>
         `;
       }).join('');
+      // Mobile: never leave the selected month half cut off — scroll it into
+      // view only when it is actually off-screen (desktop unaffected).
+      const selectedBtn = container.querySelector('button.bg-blue-600\\/90');
+      if (selectedBtn) {
+        const cRect = container.getBoundingClientRect();
+        const bRect = selectedBtn.getBoundingClientRect();
+        if (bRect.left < cRect.left || bRect.right > cRect.right) {
+          selectedBtn.scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+        }
+      }
     }
 
     function renderWalletBalances() {
@@ -3456,5 +3547,27 @@
       }
     })();
   </script>
+  <!-- ========================================================= -->
+  <!-- MOBILE-ONLY BOTTOM NAV (hidden on sm+ via Tailwind)       -->
+  <!-- ========================================================= -->
+  <nav id="mobile-bottom-nav" class="sm:hidden" aria-label="Mobile navigation">
+    <button type="button" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" aria-label="Home">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V10"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" onclick="document.getElementById('tx-form').scrollIntoView({behavior: 'smooth', block: 'start'})" aria-label="Add entry">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span>Add</span>
+    </button>
+    <button type="button" onclick="switchView('monthly'); document.getElementById('month-strip-container').scrollIntoView({behavior: 'smooth', block: 'start'})" aria-label="Months">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      <span>Months</span>
+    </button>
+    <button type="button" onclick="toggleUserMenu()" aria-label="Menu">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Menu</span>
+    </button>
+  </nav>
+
 </body>
 </html>
