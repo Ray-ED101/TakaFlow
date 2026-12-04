@@ -52,8 +52,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js for responsive data visualization -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <!-- EmailJS Browser SDK for Real Email OTP Delivery -->
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <!-- Google Fonts: Inter & JetBrains Mono for crisp tabular numbers -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -527,6 +525,7 @@
         </div>
         <span class="liquid-pill px-2.5 py-1 text-[11px] font-semibold rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-400/40">Cloud Sync</span>
       </div>
+      <div id="firebase-config-notice" class="hidden mb-5 p-3 rounded-2xl bg-amber-500/15 backdrop-blur-md border border-amber-400/40 text-xs text-amber-900 dark:text-amber-200 font-medium">Firebase is not configured in this copy, so the app runs local-only on this device. Email sign-in, Google sign-in and cloud sync are unavailable until a Firebase config is supplied at runtime (never pasted into this file). Guest mode still works locally.</div>
 
       <!-- Auth Mode Tabs -->
       <div class="liquid-glass-nested grid grid-cols-2 p-1 rounded-2xl mb-5">
@@ -551,7 +550,7 @@
             <label id="auth-password-label" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Password</label>
             <button type="button" id="forgot-password-link" onclick="setAuthTab('forgot')" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">Forgot password?</button>
           </div>
-          <input type="password" id="auth-password" minlength="4" placeholder="Enter your password" class="liquid-input w-full px-3.5 py-2.5 rounded-2xl text-sm outline-none" />
+          <input type="password" id="auth-password" minlength="8" placeholder="Enter your password (min. 8 characters)" class="liquid-input w-full px-3.5 py-2.5 rounded-2xl text-sm outline-none" />
         </div>
 
         <button type="submit" id="auth-submit-btn" class="liquid-pill w-full py-3 rounded-2xl text-sm font-bold bg-blue-600/90 hover:bg-blue-600 text-white transition flex items-center justify-center gap-2">
@@ -563,46 +562,6 @@
         </div>
       </form>
 
-      <!-- Step 2: 6-Digit OTP Verification Form -->
-      <form id="otp-verify-form" class="hidden space-y-4">
-        <div class="liquid-glass-nested p-3.5 rounded-2xl">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-medium text-blue-900 dark:text-blue-200">
-              Code sent to <strong id="otp-target-email" class="font-mono"></strong>
-            </span>
-            <button type="button" onclick="resetOtpFlow()" class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline shrink-0">Change</button>
-          </div>
-          <p id="otp-inbox-notice" class="hidden mt-1.5 text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">
-            Check your email inbox (and Spam/Promotions folder) for the 6-digit verification code.
-          </p>
-          <div id="otp-preview-banner" class="mt-2 pt-2 border-t border-white/30 dark:border-white/10 flex items-center justify-between text-xs">
-            <span class="text-slate-600 dark:text-slate-300">Fallback Preview Code:</span>
-            <span id="otp-demo-code" class="font-mono font-extrabold text-sm tracking-widest text-emerald-700 dark:text-emerald-300 bg-white/70 dark:bg-slate-900/70 px-2.5 py-0.5 rounded-xl border border-white/50 select-all">------</span>
-          </div>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label for="otp-code-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Enter 6-Digit OTP</label>
-            <span id="otp-timer-label" class="text-[11px] font-mono text-slate-500">Expires in 05:00</span>
-          </div>
-          <input type="text" id="otp-code-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="000000" class="liquid-input w-full px-4 py-3 rounded-2xl text-center text-xl font-mono font-extrabold tracking-[0.45em] outline-none" />
-        </div>
-
-        <div id="otp-new-password-group" class="hidden">
-          <label for="otp-new-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Set New Password</label>
-          <input type="password" id="otp-new-password" minlength="4" placeholder="Enter your new password" class="liquid-input w-full px-3.5 py-2.5 rounded-2xl text-sm outline-none" />
-        </div>
-
-        <button type="submit" id="otp-verify-submit-btn" class="liquid-pill w-full py-3 rounded-2xl text-sm font-bold bg-emerald-600/90 hover:bg-emerald-600 text-white transition">
-          Verify OTP & Open Workspace
-        </button>
-
-        <div class="flex items-center justify-between pt-1">
-          <button type="button" onclick="resetOtpFlow()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">← Back</button>
-          <button type="button" id="resend-otp-btn" onclick="resendEmailOtp()" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Resend OTP</button>
-        </div>
-      </form>
 
       <div class="my-4 flex items-center gap-3">
         <div class="h-px flex-1 bg-slate-400/30"></div>
@@ -627,11 +586,6 @@
         </button>
       </div>
 
-      <!-- Saved Profiles on Device (Quick Switch) -->
-      <div id="saved-profiles-section" class="hidden mt-5 pt-4 border-t border-white/40 dark:border-white/10">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">Recent Profiles on This Device</p>
-        <div id="saved-profiles-list" class="space-y-1.5"></div>
-      </div>
     </div>
   </div>
 
@@ -1337,14 +1291,20 @@
 
   </main>
 
+  <script src="config.js"></script>
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import {
       getAuth,
       GoogleAuthProvider,
       signInWithPopup,
-      signInAnonymously,
-      signOut
+      signOut,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      sendEmailVerification,
+      sendPasswordResetEmail,
+      onAuthStateChanged,
+      updateProfile
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
     import {
       getFirestore,
@@ -1355,7 +1315,7 @@
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
     // =========================================================================
-    // FIREBASE & EMAILJS CONFIGURATION
+    // FIREBASE CONFIGURATION
     // =========================================================================
     const MONTHS = [
       'January', 'February', 'March', 'April', 'May', 'June',
@@ -1410,6 +1370,60 @@
       return 'other_expense';
     }
 
+    // XSS hardening: escape anything user-controlled before innerHTML.
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"'\/]/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '/': '&#x2F;'
+      }[c]));
+    }
+
+    // IDs used inside onclick="...('id')" handlers: allow only safe characters.
+    function safeId(value) {
+      return String(value ?? '').replace(/[^A-Za-z0-9_-]/g, '');
+    }
+
+    function sanitizeText(value, maxLen = 200) {
+      return String(value ?? '').trim().slice(0, maxLen);
+    }
+
+    function sanitizeDate(value, fallback) {
+      const s = String(value || '');
+      return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : fallback;
+    }
+
+    function sanitizeAmount(value) {
+      const n = Number(value);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function sanitizeTransaction(raw, idx) {
+      const tx = (raw && typeof raw === 'object') ? raw : {};
+      const type = tx.type === 'income' ? 'income' : tx.type === 'transfer' ? 'transfer' : 'expense';
+      return {
+        id: (typeof tx.id === 'string' && tx.id.trim()) ? tx.id.trim().slice(0, 64) : `imp_${Date.now()}_${idx}`,
+        type,
+        date: sanitizeDate(tx.date, `${appState.selectedYear}-01-01`),
+        amount: sanitizeAmount(tx.amount),
+        category: normalizeCategoryId(tx.category, type),
+        method: sanitizeText(tx.method || 'Cash', 50),
+        subtag: sanitizeText(tx.subtag || '', 100),
+        fromWallet: sanitizeText(tx.fromWallet || '', 50),
+        toWallet: sanitizeText(tx.toWallet || '', 50),
+        note: sanitizeText(tx.note || tx.description || 'Imported Entry', 200)
+      };
+    }
+
+    function sanitizeGoal(raw, idx) {
+      const g = (raw && typeof raw === 'object') ? raw : {};
+      return {
+        id: (typeof g.id === 'string' && g.id.trim()) ? g.id.trim().slice(0, 64) : `goal_${Date.now()}_${idx}`,
+        name: sanitizeText(g.name || 'Goal', 100),
+        target: Math.max(1, sanitizeAmount(g.target) || 1),
+        saved: Math.max(0, sanitizeAmount(g.saved) || 0),
+        note: sanitizeText(g.note || '', 200)
+      };
+    }
+
     const appState = {
       activeView: 'monthly',
       selectedYear: 2026,
@@ -1424,8 +1438,6 @@
 
     let currentUser = null;
     let authTabMode = 'login';
-    let pendingOtpState = null;
-    let otpCountdownTimer = null;
     let activeCloudUnsubscribe = null;
     let isApplyingRemoteSnapshot = false;
     let budgetBarChart = null;
@@ -1441,22 +1453,19 @@
       document.documentElement.style.setProperty('--lg-blur', `${blurPx}px`);
     };
 
-    const EMAILJS_PUBLIC_KEY = 'YOUR_EMAILJS_PUBLIC_KEY';
-    const EMAILJS_SERVICE_ID = '';
-    const EMAILJS_TEMPLATE_ID = '';
-    if (window.emailjs && EMAILJS_PUBLIC_KEY && EMAILJS_PUBLIC_KEY !== 'YOUR_EMAILJS_PUBLIC_KEY') {
-      try { window.emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); } catch {}
-    }
-
+    // SECURITY (fixed copy): No Firebase credentials are committed in this file.
+    // Supply the real config at runtime only, via window.__firebase_config
+    // (a JSON string injected by your hosting / build step), never by pasting
+    // keys into this HTML. If no valid config is present, Firebase stays
+    // disabled and the app runs local-only; it must not crash.
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'takaflow-bd';
     const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyCf_UVGjqjSBomf9grrmawSslbwaWiyw-8",
-      authDomain: "takaflow-bd.firebaseapp.com",
-      projectId: "takaflow-bd",
-      storageBucket: "takaflow-bd.firebasestorage.app",
-      messagingSenderId: "950854580596",
-      appId: "1:950854580596:web:2537ace44c646890fdd421",
-      measurementId: "G-V7S9ET6ZB7"
+      apiKey: '',
+      authDomain: '',
+      projectId: '',
+      storageBucket: '',
+      messagingSenderId: '',
+      appId: ''
     };
 
     let firebaseEnabled = false;
@@ -1469,16 +1478,16 @@
       if (typeof __firebase_config !== 'undefined' && __firebase_config) {
         try {
           const parsed = JSON.parse(__firebase_config);
-          if (parsed && parsed.apiKey && !String(parsed.apiKey).includes('DemoKey')) {
+          if (parsed && parsed.apiKey && parsed.projectId && parsed.authDomain) {
             return parsed;
           }
         } catch {}
       }
-      return DEFAULT_FIREBASE_CONFIG;
+      return null;
     }
 
     function initFirebaseClient(cfg) {
-      if (!cfg || !cfg.apiKey) {
+      if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.authDomain) {
         firebaseEnabled = false;
         firebaseConfigValid = false;
         return false;
@@ -1779,9 +1788,9 @@
         updateSyncStatusUI(userObj.uid === 'guest_local_user' ? 'local' : 'synced', userObj.uid === 'guest_local_user' ? 'Local' : 'Synced');
       }
 
-      appState.transactions = Array.isArray(loaded?.transactions) ? loaded.transactions : [];
+      appState.transactions = Array.isArray(loaded?.transactions) ? loaded.transactions.map((tx, i) => sanitizeTransaction(tx, i)) : [];
       appState.monthlyLimits = (loaded?.monthlyLimits && typeof loaded.monthlyLimits === 'object') ? loaded.monthlyLimits : {};
-      appState.savingsGoals = Array.isArray(loaded?.savingsGoals) ? loaded.savingsGoals : [];
+      appState.savingsGoals = Array.isArray(loaded?.savingsGoals) ? loaded.savingsGoals.map((g, i) => sanitizeGoal(g, i)) : [];
     }
 
     async function saveUserBudgetData() {
@@ -1821,9 +1830,9 @@
           if (!snap.exists()) return;
           const remote = snap.data();
           isApplyingRemoteSnapshot = true;
-          appState.transactions = Array.isArray(remote.transactions) ? remote.transactions : [];
+          appState.transactions = Array.isArray(remote.transactions) ? remote.transactions.map((tx, i) => sanitizeTransaction(tx, i)) : [];
           appState.monthlyLimits = (remote.monthlyLimits && typeof remote.monthlyLimits === 'object') ? remote.monthlyLimits : {};
-          appState.savingsGoals = Array.isArray(remote.savingsGoals) ? remote.savingsGoals : [];
+          appState.savingsGoals = Array.isArray(remote.savingsGoals) ? remote.savingsGoals.map((g, i) => sanitizeGoal(g, i)) : [];
           localStorage.setItem(getLocalStorageKey(userObj.uid), JSON.stringify(remote));
           renderAll();
           updateSyncStatusUI('synced', 'Synced');
@@ -1844,26 +1853,34 @@
     };
 
     // =========================================================================
-    // AUTHENTICATION: EMAIL / PASSWORD / OTP & GOOGLE SIGN-IN
+    // AUTHENTICATION: FIREBASE EMAIL / PASSWORD & GOOGLE SIGN-IN
     // =========================================================================
     function showAuthError(msg, copyableHost = '') {
       const box = document.getElementById('auth-error-box');
       if (!box) return;
       if (!msg) {
         box.classList.add('hidden');
-        box.innerHTML = '';
+        box.textContent = '';
         return;
       }
       box.classList.remove('hidden');
-      box.innerHTML = `<p>${msg}</p>`;
+      box.textContent = '';
+      const p = document.createElement('p');
+      p.textContent = msg;
+      box.appendChild(p);
       if (copyableHost) {
         const row = document.createElement('div');
         row.className = 'flex items-center justify-between gap-2 pt-1.5 border-t border-rose-400/30';
-        row.innerHTML = `
-          <code class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-900/60 text-white select-all truncate">${copyableHost}</code>
-          <button type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold shrink-0">Copy Domain</button>
-        `;
-        row.querySelector('button').onclick = () => {
+        const codeEl = document.createElement('code');
+        codeEl.className = 'font-mono text-[11px] px-2 py-0.5 rounded bg-slate-900/60 text-white select-all truncate';
+        codeEl.textContent = copyableHost;
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold shrink-0';
+        copyBtn.textContent = 'Copy Domain';
+        row.appendChild(codeEl);
+        row.appendChild(copyBtn);
+        copyBtn.onclick = () => {
           const ta = document.createElement('textarea');
           ta.value = copyableHost;
           document.body.appendChild(ta);
@@ -1887,7 +1904,6 @@
       const backWrap = document.getElementById('back-to-login-wrapper');
 
       document.getElementById('auth-form').classList.remove('hidden');
-      document.getElementById('otp-verify-form').classList.add('hidden');
 
       if (mode === 'signup') {
         signupTab.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/80 dark:bg-slate-800/80 text-blue-600 dark:text-blue-400 shadow-sm transition';
@@ -1895,95 +1911,37 @@
         nameGroup.classList.remove('hidden');
         passGroup.classList.remove('hidden');
         backWrap.classList.add('hidden');
-        submitBtn.innerHTML = '<span>Create Account & Send OTP</span>';
+        submitBtn.textContent = 'Create Account';
       } else if (mode === 'forgot') {
         nameGroup.classList.add('hidden');
         passGroup.classList.add('hidden');
         backWrap.classList.remove('hidden');
-        submitBtn.innerHTML = '<span>Send Password Reset OTP</span>';
+        submitBtn.textContent = 'Send Password Reset Email';
       } else {
         loginTab.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/80 dark:bg-slate-800/80 text-blue-600 dark:text-blue-400 shadow-sm transition';
         signupTab.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 transition';
         nameGroup.classList.add('hidden');
         passGroup.classList.remove('hidden');
         backWrap.classList.add('hidden');
-        submitBtn.innerHTML = '<span>Sign In</span>';
+        submitBtn.textContent = 'Sign In';
       }
     };
 
-    function getLocalAccountsMap() {
-      try {
-        return JSON.parse(localStorage.getItem('takaflow_local_accounts') || '{}');
-      } catch {
-        return {};
-      }
+
+    function firebaseAuthErrorMessage(err) {
+      if (!err) return 'Authentication failed. Please try again.';
+      if (err.code === 'auth/email-already-in-use') return 'An account with this email already exists. Please sign in instead.';
+      if (err.code === 'auth/invalid-email') return 'Please enter a valid email address.';
+      if (err.code === 'auth/weak-password') return 'Password must be at least 8 characters.';
+      if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') return 'Incorrect email or password. Please try again or use "Forgot password?".';
+      if (err.code === 'auth/too-many-requests') return 'Too many attempts. Please wait a while and try again.';
+      if (err.code === 'auth/network-request-failed') return 'Network error. Check your connection and try again.';
+      return err.message || 'Authentication failed. Please try again.';
     }
 
-    function saveLocalAccountsMap(map) {
-      localStorage.setItem('takaflow_local_accounts', JSON.stringify(map));
+    function isPasswordProviderUser(fbUser) {
+      return !!(fbUser && Array.isArray(fbUser.providerData) && fbUser.providerData.some((pr) => pr.providerId === 'password'));
     }
-
-    function emailToStableUid(email) {
-      return 'user_' + btoa(unescape(encodeURIComponent(email.toLowerCase().trim()))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 24);
-    }
-
-    function startOtpVerificationStep(email, name, password, purpose) {
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      pendingOtpState = {
-        email,
-        name,
-        password,
-        purpose,
-        code,
-        expiresAt: Date.now() + 5 * 60 * 1000
-      };
-
-      document.getElementById('auth-form').classList.add('hidden');
-      document.getElementById('otp-verify-form').classList.remove('hidden');
-      document.getElementById('otp-target-email').textContent = email;
-      document.getElementById('otp-demo-code').textContent = code;
-      document.getElementById('otp-code-input').value = '';
-
-      const newPassGroup = document.getElementById('otp-new-password-group');
-      if (purpose === 'forgot') {
-        newPassGroup.classList.remove('hidden');
-        document.getElementById('otp-new-password').required = true;
-      } else {
-        newPassGroup.classList.add('hidden');
-        document.getElementById('otp-new-password').required = false;
-      }
-
-      if (window.emailjs && EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID) {
-        window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-          to_email: email,
-          to_name: name || email.split('@')[0],
-          otp_code: code
-        }).then(() => {
-          document.getElementById('otp-inbox-notice').classList.remove('hidden');
-        }).catch(() => {});
-      }
-
-      clearInterval(otpCountdownTimer);
-      otpCountdownTimer = setInterval(() => {
-        if (!pendingOtpState) return clearInterval(otpCountdownTimer);
-        const remSec = Math.max(0, Math.floor((pendingOtpState.expiresAt - Date.now()) / 1000));
-        const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
-        const ss = String(remSec % 60).padStart(2, '0');
-        document.getElementById('otp-timer-label').textContent = remSec > 0 ? `Expires in ${mm}:${ss}` : 'Code expired';
-      }, 1000);
-    }
-
-    window.resetOtpFlow = function () {
-      pendingOtpState = null;
-      clearInterval(otpCountdownTimer);
-      setAuthTab(authTabMode === 'forgot' ? 'forgot' : 'login');
-    };
-
-    window.resendEmailOtp = function () {
-      if (!pendingOtpState) return;
-      startOtpVerificationStep(pendingOtpState.email, pendingOtpState.name, pendingOtpState.password, pendingOtpState.purpose);
-      showToast('New 6-digit verification code generated!');
-    };
 
     document.getElementById('auth-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1996,111 +1954,71 @@
         showAuthError('Please enter your email address.');
         return;
       }
-
-      const accounts = getLocalAccountsMap();
-
-      if (authTabMode === 'forgot') {
-        if (!accounts[email]) {
-          showAuthError('No account found with this email on this device. You can create a new account or sign in with Google.');
-          return;
-        }
-        startOtpVerificationStep(email, accounts[email].name, '', 'forgot');
+      if (!firebaseEnabled || !auth) {
+        showAuthError('Firebase is not configured in this copy, so email sign-in is unavailable. Run it local-only as Guest, or supply a Firebase config at runtime (see the setup note).');
         return;
       }
 
-      if (!password || password.length < 4) {
-        showAuthError('Please enter a password (at least 4 characters).');
+      if (authTabMode === 'forgot') {
+        try {
+          await sendPasswordResetEmail(auth, email);
+          showToast('Password reset email sent. Check your inbox (and Spam folder).');
+          setAuthTab('login');
+        } catch (err) {
+          showAuthError(firebaseAuthErrorMessage(err));
+        }
+        return;
+      }
+
+      if (!password || password.length < 8) {
+        showAuthError('Please enter a password (at least 8 characters).');
         return;
       }
 
       if (authTabMode === 'signup') {
-        if (accounts[email]) {
-          showAuthError('An account with this email already exists. Please switch to Sign In.');
+        try {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          if (name) {
+            try { await updateProfile(cred.user, { displayName: name }); } catch {}
+          }
+          await sendEmailVerification(cred.user);
+          await signOut(auth);
+          showToast('Account created. Please verify your email, then sign in.');
+          showAuthError('Account created. A verification email was sent to ' + email + '. Please verify your email before signing in.');
+          setAuthTab('login');
+        } catch (err) {
+          showAuthError(firebaseAuthErrorMessage(err));
+        }
+        return;
+      }
+
+      // Sign in
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        const fbUser = cred.user;
+        if (isPasswordProviderUser(fbUser) && !fbUser.emailVerified) {
+          try { await sendEmailVerification(fbUser); } catch {}
+          await signOut(auth);
+          showAuthError('Please verify your email first. A new verification email was sent to ' + email + '.');
           return;
         }
-        startOtpVerificationStep(email, name || email.split('@')[0], password, 'signup');
-        return;
+        await completeUserLogin({
+          uid: fbUser.uid,
+          email: fbUser.email || email,
+          name: fbUser.displayName || name || email.split('@')[0],
+          photoURL: fbUser.photoURL || '',
+          authProvider: 'email'
+        });
+      } catch (err) {
+        showAuthError(firebaseAuthErrorMessage(err));
       }
-
-      const existing = accounts[email];
-      if (!existing) {
-        showAuthError('Account not found. Switch to "Create Account" or use "Continue with Google".');
-        return;
-      }
-      if (existing.password !== password) {
-        showAuthError('Incorrect password. Please try again or click "Forgot password?".');
-        return;
-      }
-
-      if (firebaseEnabled && auth && !auth.currentUser) {
-        try { await signInAnonymously(auth); } catch {}
-      }
-
-      await completeUserLogin({
-        uid: existing.uid,
-        email: existing.email,
-        name: existing.name,
-        authProvider: 'email'
-      });
     });
 
-    document.getElementById('otp-verify-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      showAuthError('');
-      if (!pendingOtpState) return;
-
-      const entered = (document.getElementById('otp-code-input').value || '').trim();
-      if (Date.now() > pendingOtpState.expiresAt) {
-        showAuthError('Verification code expired. Click "Resend OTP" to get a fresh code.');
-        return;
-      }
-      if (entered !== pendingOtpState.code) {
-        showAuthError('Invalid 6-digit OTP code. Please check and try again.');
-        return;
-      }
-
-      const accounts = getLocalAccountsMap();
-      const { email, name, password, purpose } = pendingOtpState;
-      clearInterval(otpCountdownTimer);
-      pendingOtpState = null;
-
-      if (purpose === 'forgot') {
-        const newPass = document.getElementById('otp-new-password').value || '';
-        if (newPass.length < 4) {
-          showAuthError('New password must be at least 4 characters.');
-          return;
-        }
-        accounts[email].password = newPass;
-        saveLocalAccountsMap(accounts);
-        showToast('Password updated! Signing you in...');
-      } else {
-        const uid = emailToStableUid(email);
-        accounts[email] = {
-          uid,
-          email,
-          name: name || email.split('@')[0],
-          password
-        };
-        saveLocalAccountsMap(accounts);
-      }
-
-      if (firebaseEnabled && auth && !auth.currentUser) {
-        try { await signInAnonymously(auth); } catch {}
-      }
-
-      const userRecord = accounts[email];
-      await completeUserLogin({
-        uid: userRecord.uid,
-        email: userRecord.email,
-        name: userRecord.name,
-        authProvider: 'email'
-      });
-    });
 
     window.handleGoogleSignIn = async function () {
       showAuthError('');
       if (!firebaseEnabled || !firebaseConfigValid || !auth || !googleProvider) {
-        showAuthError('Google Sign-In is temporarily unavailable. Please use Email Sign-In or Guest mode.');
+        showAuthError('Google Sign-In is unavailable because Firebase is not configured in this copy. Guest mode still works local-only.');
         return;
       }
       const btn = document.getElementById('google-signin-btn');
@@ -2136,6 +2054,8 @@
     };
 
     window.handleGuestQuickLogin = async function () {
+      // Guest is explicitly device-local only: no Firestore sync, no access
+      // to any other user's data, and no session is restored after reload.
       const guestUser = {
         uid: 'guest_local_user',
         email: 'guest@local.device',
@@ -2147,21 +2067,9 @@
 
     async function completeUserLogin(userObj) {
       currentUser = userObj;
-      localStorage.setItem('takaflow_active_session', JSON.stringify(userObj));
-
-      try {
-        const recent = JSON.parse(localStorage.getItem('takaflow_recent_profiles') || '[]');
-        const filtered = recent.filter(p => p.uid !== userObj.uid);
-        filtered.unshift({
-          uid: userObj.uid,
-          email: userObj.email,
-          name: userObj.name,
-          photoURL: userObj.photoURL || '',
-          authProvider: userObj.authProvider || 'email'
-        });
-        localStorage.setItem('takaflow_recent_profiles', JSON.stringify(filtered.slice(0, 4)));
-      } catch {}
-
+      // No session is stored in localStorage. Firebase Auth persists its own
+      // session securely and restores it via onAuthStateChanged in initApp.
+      // Guest users are device-local only and are not restored after reload.
       document.getElementById('auth-screen').classList.add('hidden');
       updateHeaderUserUI(userObj);
 
@@ -2197,31 +2105,6 @@
       }
     }
 
-    function renderSavedDeviceProfiles() {
-      try {
-        const recent = JSON.parse(localStorage.getItem('takaflow_recent_profiles') || '[]');
-        const section = document.getElementById('saved-profiles-section');
-        const list = document.getElementById('saved-profiles-list');
-        if (!recent.length) {
-          section.classList.add('hidden');
-          return;
-        }
-        section.classList.remove('hidden');
-        list.innerHTML = recent.map(p => `
-          <button type="button" onclick='quickSwitchProfile(${JSON.stringify(p).replace(/'/g, "&#39;")})' class="liquid-pill w-full flex items-center justify-between px-3.5 py-2 rounded-2xl bg-white/45 dark:bg-slate-800/45 hover:bg-white/75 dark:hover:bg-slate-800/75 border border-white/50 dark:border-white/10 text-left transition">
-            <div class="min-w-0">
-              <p class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">${p.name}</p>
-              <p class="text-[11px] text-slate-600 dark:text-slate-300 truncate">${p.email}</p>
-            </div>
-            <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400 shrink-0 ml-2">Open →</span>
-          </button>
-        `).join('');
-      } catch {}
-    }
-
-    window.quickSwitchProfile = async function (profileObj) {
-      await completeUserLogin(profileObj);
-    };
 
     window.handleSignOut = async function () {
       if (activeCloudUnsubscribe) {
@@ -2234,8 +2117,6 @@
         }
       } catch {}
       currentUser = null;
-      localStorage.removeItem('takaflow_active_session');
-      renderSavedDeviceProfiles();
       setAuthTab('login');
       document.getElementById('auth-screen').classList.remove('hidden');
     };
@@ -2402,21 +2283,7 @@
             throw new Error('Missing transactions array');
           }
 
-          appState.transactions = rawTxs.map((t, idx) => {
-            const type = t.type === 'income' ? 'income' : t.type === 'transfer' ? 'transfer' : 'expense';
-            return {
-              id: t.id || `imp_${Date.now()}_${idx}`,
-              type,
-              date: String(t.date || `${appState.selectedYear}-01-01`).slice(0, 10),
-              amount: Number(t.amount) || 0,
-              category: normalizeCategoryId(t.category, type),
-              method: t.method || 'Cash',
-              subtag: t.subtag || '',
-              fromWallet: t.fromWallet || '',
-              toWallet: t.toWallet || '',
-              note: t.note || t.description || 'Imported Entry'
-            };
-          });
+          appState.transactions = rawTxs.map((tx, idx) => sanitizeTransaction(tx, idx));
 
           if (root && root.monthlyLimits && typeof root.monthlyLimits === 'object') {
             const normalizedLimits = {};
@@ -2425,7 +2292,7 @@
               if (caps && typeof caps === 'object') {
                 Object.entries(caps).forEach(([catKey, val]) => {
                   const normCat = normalizeCategoryId(catKey, 'expense');
-                  normalizedLimits[mKey][normCat] = Number(val) || 0;
+                  normalizedLimits[mKey][normCat] = Math.max(0, sanitizeAmount(val));
                 });
               }
             });
@@ -2433,7 +2300,7 @@
           }
 
           if (root && Array.isArray(root.savingsGoals)) {
-            appState.savingsGoals = root.savingsGoals;
+            appState.savingsGoals = root.savingsGoals.map((g, idx) => sanitizeGoal(g, idx));
           }
 
           if (appState.transactions.length > 0) {
@@ -2568,7 +2435,7 @@
       const type = document.getElementById('tx-type').value;
       const date = document.getElementById('tx-date').value;
       const amount = Number(document.getElementById('tx-amount').value);
-      const note = document.getElementById('tx-note').value.trim();
+      const note = document.getElementById('tx-note').value.trim().slice(0, 200);
 
       if (!date || amount <= 0 || !note) return;
 
@@ -2595,7 +2462,7 @@
         const category = normalizeCategoryId(document.getElementById('tx-category').value, type);
         const method = document.getElementById('tx-method').value;
         const subtag = (type === 'expense' && category === 'daily_travel')
-          ? document.getElementById('tx-subtag').value
+          ? String(document.getElementById('tx-subtag').value || '').slice(0, 100)
           : '';
         newTx.category = category;
         newTx.method = method;
@@ -2672,8 +2539,8 @@
         category: normalizeCategoryId(document.getElementById('edit-tx-category').value, type),
         amount: Number(document.getElementById('edit-tx-amount').value),
         method: document.getElementById('edit-tx-method').value,
-        subtag: document.getElementById('edit-tx-subtag').value.trim(),
-        note: document.getElementById('edit-tx-note').value.trim()
+        subtag: document.getElementById('edit-tx-subtag').value.trim().slice(0, 100),
+        note: document.getElementById('edit-tx-note').value.trim().slice(0, 200)
       };
 
       closeEditTxModal();
@@ -2743,10 +2610,10 @@
     document.getElementById('goal-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('goal-id').value;
-      const name = document.getElementById('goal-name').value.trim();
+      const name = document.getElementById('goal-name').value.trim().slice(0, 100);
       const target = Math.max(1, Number(document.getElementById('goal-target').value));
       const saved = Math.max(0, Number(document.getElementById('goal-saved').value));
-      const note = document.getElementById('goal-note').value.trim();
+      const note = document.getElementById('goal-note').value.trim().slice(0, 200);
 
       if (id) {
         const idx = appState.savingsGoals.findIndex(g => g.id === id);
@@ -2938,7 +2805,7 @@
       if (!strip) return;
 
       if (!activeDays.length) {
-        strip.innerHTML = `<p class="text-xs text-slate-600 dark:text-slate-300 py-2">No daily expenses recorded for ${heading} yet.</p>`;
+        strip.innerHTML = `<p class="text-xs text-slate-600 dark:text-slate-300 py-2">No daily expenses recorded for ${escapeHtml(heading)} yet.</p>`;
         return;
       }
 
@@ -2955,7 +2822,7 @@
         return `
           <div class="liquid-glass-nested min-w-[132px] sm:min-w-[146px] p-3 rounded-2xl shrink-0 flex flex-col justify-between ${isToday ? 'ring-1 ring-rose-500/60' : ''}">
             <div class="flex items-center justify-between gap-1.5">
-              <span class="text-[11px] font-bold ${isToday ? 'text-rose-600 dark:text-rose-300' : 'text-slate-700 dark:text-slate-200'}">${isToday ? 'Today' : `${shortMonth} ${dayNum}`}</span>
+              <span class="text-[11px] font-bold ${isToday ? 'text-rose-600 dark:text-rose-300' : 'text-slate-700 dark:text-slate-200'}">${isToday ? 'Today' : `${shortMonth} ${escapeHtml(dayNum)}`}</span>
               <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400">${info.count} ${info.count === 1 ? 'item' : 'items'}</span>
             </div>
             <div class="mt-1.5 text-sm sm:text-base font-extrabold font-mono tabular-nums text-rose-600 dark:text-rose-400">
@@ -3041,10 +2908,10 @@
         return `
           <tr class="hover:bg-white/40 dark:hover:bg-white/5 transition">
             <td class="py-3 pr-3">
-              <div class="font-semibold text-slate-900 dark:text-white text-xs sm:text-sm">${t.note}</div>
+              <div class="font-semibold text-slate-900 dark:text-white text-xs sm:text-sm">${escapeHtml(t.note)}</div>
               <div class="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-2 mt-0.5">
-                <span class="font-mono">${t.date}</span>
-                ${t.subtag ? `<span class="px-1.5 py-0.2 rounded-lg bg-blue-500/15 text-blue-700 dark:text-blue-200 font-medium">${t.subtag}</span>` : ''}
+                <span class="font-mono">${escapeHtml(t.date)}</span>
+                ${t.subtag ? `<span class="px-1.5 py-0.2 rounded-lg bg-blue-500/15 text-blue-700 dark:text-blue-200 font-medium">${escapeHtml(t.subtag)}</span>` : ''}
               </div>
             </td>
             <td class="py-3 px-3">
@@ -3054,14 +2921,14 @@
               </span>
             </td>
             <td class="py-3 px-3 hidden sm:table-cell text-xs font-medium text-slate-600 dark:text-slate-300">
-              ${t.method || 'Cash'}
+              ${escapeHtml(t.method || 'Cash')}
             </td>
             <td class="py-3 pl-3 text-right font-mono font-bold text-xs sm:text-sm tabular-nums ${amtColor}">
               ${amtPrefix}${formatBDT(t.amount)}
             </td>
             <td class="py-3 pl-2 text-right whitespace-nowrap">
-              ${!isTransfer ? `<button type="button" onclick="openEditTxModal('${t.id}')" title="Edit" class="p-1.5 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-white/50 dark:hover:bg-white/10 transition">✎</button>` : ''}
-              <button type="button" onclick="deleteTransaction('${t.id}')" title="Delete" class="p-1.5 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-white/50 dark:hover:bg-white/10 transition">✕</button>
+              ${!isTransfer ? `<button type="button" onclick="openEditTxModal('${safeId(t.id)}')" title="Edit" class="p-1.5 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-white/50 dark:hover:bg-white/10 transition">✎</button>` : ''}
+              <button type="button" onclick="deleteTransaction('${safeId(t.id)}')" title="Delete" class="p-1.5 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-white/50 dark:hover:bg-white/10 transition">✕</button>
             </td>
           </tr>
         `;
@@ -3127,7 +2994,7 @@
       const list = document.getElementById('savings-goals-list');
       const sym = getCurrencySymbol();
       if (!appState.savingsGoals.length) {
-        list.innerHTML = `<p class="text-xs text-slate-600 dark:text-slate-300 text-center py-6">No savings goals yet. Click "+ New Goal" to set a target in ${sym}.</p>`;
+        list.innerHTML = `<p class="text-xs text-slate-600 dark:text-slate-300 text-center py-6">No savings goals yet. Click "+ New Goal" to set a target in ${escapeHtml(sym)}.</p>`;
         return;
       }
 
@@ -3139,13 +3006,13 @@
           <div class="liquid-glass-nested p-3.5 rounded-2xl">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <h4 class="text-xs font-bold text-slate-900 dark:text-white">${g.name}</h4>
-                ${g.note ? `<p class="text-[11px] text-slate-600 dark:text-slate-300">${g.note}</p>` : ''}
+                <h4 class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(g.name)}</h4>
+                ${g.note ? `<p class="text-[11px] text-slate-600 dark:text-slate-300">${escapeHtml(g.note)}</p>` : ''}
               </div>
               <div class="flex items-center gap-1">
-                <button type="button" onclick="quickAddGoalFunds('${g.id}', 500)" class="liquid-pill px-2 py-0.5 rounded-xl text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-800 dark:text-emerald-200 border border-emerald-400/40 transition">+${sym}500</button>
-                <button type="button" onclick="openGoalModal('${g.id}')" class="p-1 text-slate-500 hover:text-blue-600 text-xs">✎</button>
-                <button type="button" onclick="deleteSavingsGoal('${g.id}')" class="p-1 text-slate-500 hover:text-rose-600 text-xs">✕</button>
+                <button type="button" onclick="quickAddGoalFunds('${safeId(g.id)}', 500)" class="liquid-pill px-2 py-0.5 rounded-xl text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-800 dark:text-emerald-200 border border-emerald-400/40 transition">+${escapeHtml(sym)}500</button>
+                <button type="button" onclick="openGoalModal('${safeId(g.id)}')" class="p-1 text-slate-500 hover:text-blue-600 text-xs">✎</button>
+                <button type="button" onclick="deleteSavingsGoal('${safeId(g.id)}')" class="p-1 text-slate-500 hover:text-rose-600 text-xs">✕</button>
               </div>
             </div>
             <div class="mt-2 flex items-center justify-between text-xs font-mono">
@@ -3189,7 +3056,7 @@
         return `
           <div>
             <div class="flex justify-between text-xs mb-1">
-              <span class="font-semibold text-slate-800 dark:text-slate-200">${mode}</span>
+              <span class="font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(mode)}</span>
               <span class="font-mono font-bold text-slate-900 dark:text-white">${formatBDT(amt)} (${pct}%)</span>
             </div>
             <div class="w-full h-1.5 rounded-full bg-white/50 dark:bg-slate-800/70 overflow-hidden">
@@ -3556,19 +3423,36 @@
       yearSel.value = String(appState.selectedYear);
       syncDefaultDateInput();
       populateCategoryDropdowns();
-      renderSavedDeviceProfiles();
 
-      try {
-        const savedSessionRaw = localStorage.getItem('takaflow_active_session');
-        if (savedSessionRaw) {
-          const savedSession = JSON.parse(savedSessionRaw);
-          if (savedSession && savedSession.uid) {
-            await completeUserLogin(savedSession);
-            return;
+      // Local-only mode: Firebase is not configured in this copy.
+      const configNotice = document.getElementById('firebase-config-notice');
+      if (configNotice) configNotice.classList.toggle('hidden', firebaseEnabled);
+      if (!firebaseEnabled) updateSyncStatusUI('local', 'Local Only');
+
+      // Sessions are restored ONLY via Firebase Auth state, never from
+      // localStorage. Guest users are device-local and are not restored.
+      if (firebaseEnabled && auth) {
+        onAuthStateChanged(auth, async (fbUser) => {
+          if (fbUser) {
+            if (currentUser && currentUser.uid === fbUser.uid) return;
+            if (isPasswordProviderUser(fbUser) && !fbUser.emailVerified) {
+              try { await signOut(auth); } catch {}
+              return;
+            }
+            await completeUserLogin({
+              uid: fbUser.uid,
+              email: fbUser.email || 'user@takaflow.app',
+              name: fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : 'User'),
+              photoURL: fbUser.photoURL || '',
+              authProvider: fbUser.providerData && fbUser.providerData[0] ? fbUser.providerData[0].providerId : 'email'
+            });
+          } else if (currentUser && currentUser.authProvider !== 'local') {
+            currentUser = null;
+            if (activeCloudUnsubscribe) { activeCloudUnsubscribe(); activeCloudUnsubscribe = null; }
+            document.getElementById('auth-screen').classList.remove('hidden');
+            setAuthTab('login');
           }
-        }
-      } catch (e) {
-        console.warn('Session restore warning:', e);
+        });
       }
     })();
   </script>
