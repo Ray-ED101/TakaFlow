@@ -1043,6 +1043,12 @@
                 <p id="menu-user-uid" class="text-[10px] font-mono text-slate-500 mt-0.5 truncate">UID: ---</p>
               </div>
 
+              <!-- Change profile photo (syncs to the phone) -->
+              <div class="px-4 py-2.5 border-b border-white/40 dark:border-white/10">
+                <button type="button" onclick="document.getElementById('profile-photo-input').click()" class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline">Change profile photo</button>
+                <input id="profile-photo-input" type="file" accept="image/*" class="hidden" onchange="handleProfilePhotoFile(this)" />
+              </div>
+
               <!-- Apple Liquid Glass Clear <-> Solid Opacity Slider -->
               <div class="px-4 py-3 border-b border-white/40 dark:border-white/10">
                 <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-2">
@@ -1673,6 +1679,7 @@
       transactions: [],
       monthlyLimits: {},
       savingsGoals: [],
+      profilePhoto: null,
       showAllTransactions: false,
       currencyCode: 'BDT',
       currencySymbol: '৳'
@@ -2033,6 +2040,8 @@
       appState.transactions = Array.isArray(loaded?.transactions) ? loaded.transactions.map((tx, i) => sanitizeTransaction(tx, i)) : [];
       appState.monthlyLimits = (loaded?.monthlyLimits && typeof loaded.monthlyLimits === 'object') ? loaded.monthlyLimits : {};
       appState.savingsGoals = Array.isArray(loaded?.savingsGoals) ? loaded.savingsGoals.map((g, i) => sanitizeGoal(g, i)) : [];
+      appState.profilePhoto = (loaded && typeof loaded.profilePhoto === 'string') ? loaded.profilePhoto : null;
+      if (userObj) updateHeaderUserUI(userObj);
     }
 
     async function saveUserBudgetData() {
@@ -2043,6 +2052,9 @@
         savingsGoals: appState.savingsGoals,
         updatedAt: new Date().toISOString()
       };
+      // Keep the synced profile photo in the same doc (only when
+      // one is set, so an empty value never wipes it).
+      if (appState.profilePhoto) payload.profilePhoto = appState.profilePhoto;
 
       localStorage.setItem(getLocalStorageKey(currentUser.uid), JSON.stringify(payload));
 
@@ -2075,6 +2087,11 @@
           appState.transactions = Array.isArray(remote.transactions) ? remote.transactions.map((tx, i) => sanitizeTransaction(tx, i)) : [];
           appState.monthlyLimits = (remote.monthlyLimits && typeof remote.monthlyLimits === 'object') ? remote.monthlyLimits : {};
           appState.savingsGoals = Array.isArray(remote.savingsGoals) ? remote.savingsGoals.map((g, i) => sanitizeGoal(g, i)) : [];
+          const remotePhoto = (typeof remote.profilePhoto === 'string') ? remote.profilePhoto : null;
+          if (remotePhoto !== appState.profilePhoto) {
+            appState.profilePhoto = remotePhoto;
+            if (currentUser) updateHeaderUserUI(currentUser);
+          }
           localStorage.setItem(getLocalStorageKey(userObj.uid), JSON.stringify(remote));
           renderAll();
           updateSyncStatusUI('synced', 'Synced');
@@ -2335,8 +2352,14 @@
       if (menuUidEl) menuUidEl.textContent = `ID: ${userObj.uid}`;
 
       if (initialEl && imgEl) {
-        if (userObj.photoURL) {
-          imgEl.src = userObj.photoURL;
+        // The synced profile photo (base64 in the Firestore doc,
+        // set by the phone's cropper) wins over the Google
+        // photoURL; otherwise fall back to the initial letter.
+        const photo = appState.profilePhoto
+          ? ('data:image/jpeg;base64,' + appState.profilePhoto)
+          : (userObj.photoURL || '');
+        if (photo) {
+          imgEl.src = photo;
           imgEl.classList.remove('hidden');
           initialEl.classList.add('hidden');
         } else {
@@ -2347,6 +2370,40 @@
       }
     }
 
+
+    // Change the profile photo from the website: downscale to a
+    // 256px square (centre-crop, like the phone's cropper) and
+    // store it as base64 in the same Firestore doc, so it syncs
+    // to the phone at once.
+    window.handleProfilePhotoFile = function (input) {
+      const file = input && input.files && input.files[0];
+      if (input) input.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const size = 256;
+          const scale = Math.max(size / img.width, size / img.height);
+          const w = img.width * scale, h = img.height * scale;
+          const canvas = document.createElement('canvas');
+          canvas.width = size; canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          const b64 = (dataUrl.split(',')[1] || '');
+          if (!b64) return;
+          appState.profilePhoto = b64;
+          saveUserBudgetData();
+          if (currentUser) updateHeaderUserUI(currentUser);
+          showToast('Profile photo updated!');
+        };
+        img.onerror = () => showToast('Could not load that photo.');
+        img.src = reader.result;
+      };
+      reader.onerror = () => showToast('Could not read that photo.');
+      reader.readAsDataURL(file);
+    };
 
     window.handleSignOut = async function () {
       if (activeCloudUnsubscribe) {
