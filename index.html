@@ -1848,11 +1848,11 @@
     };
 
     function formatBDT(amount) {
-      const num = Math.round(Number(amount) || 0);
+      const num = Number(amount) || 0;
       const sign = num < 0 ? '-' : '';
       const sym = getCurrencySymbol();
       const locale = getCurrencyCode() === 'BDT' || getCurrencyCode() === 'INR' ? 'en-IN' : 'en-US';
-      return `${sign}${sym}${Math.abs(num).toLocaleString(locale)}`;
+      return `${sign}${sym}${Math.abs(num).toLocaleString(locale, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
     }
 
     const TOD_THEMES = {
