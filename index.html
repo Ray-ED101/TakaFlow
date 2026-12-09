@@ -906,11 +906,28 @@
         background: var(--ios-card-strong) !important;
         color: var(--ios-ink) !important;
       }
+      html:not(.legacy-theme) #mobile-bottom-nav .nav-add-btn {
+        flex: 1 1 0 !important;
+        justify-content: center !important;
+        padding-bottom: 0 !important;
+      }
       html:not(.legacy-theme) #mobile-bottom-nav .nav-add-circle {
+        position: static !important;
+        transform: none !important;
+        width: 22px !important;
+        height: 22px !important;
         background: transparent !important;
         color: var(--ios-ink) !important;
         border: none !important;
         box-shadow: none !important;
+      }
+      html:not(.legacy-theme) #mobile-bottom-nav .nav-add-btn:active .nav-add-circle {
+        transform: scale(0.94) !important;
+      }
+      html:not(.legacy-theme) #mobile-bottom-nav.nav-shrunk .nav-add-circle {
+        width: 22px !important;
+        height: 22px !important;
+        top: auto !important;
       }
     }
   </style>
