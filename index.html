@@ -902,6 +902,10 @@
       }
       html:not(.legacy-theme) #mobile-bottom-nav::after { display: none !important; }
       html:not(.legacy-theme) #mobile-bottom-nav button { color: var(--ios-muted) !important; }
+      html:not(.legacy-theme) #mobile-bottom-nav button.nav-active {
+        background: var(--ios-card-strong) !important;
+        color: var(--ios-ink) !important;
+      }
       html:not(.legacy-theme) #mobile-bottom-nav button:active {
         background: var(--ios-card-strong) !important;
         color: var(--ios-ink) !important;
@@ -917,7 +921,7 @@
         width: 22px !important;
         height: 22px !important;
         background: transparent !important;
-        color: var(--ios-ink) !important;
+        color: inherit !important;
         border: none !important;
         box-shadow: none !important;
       }
@@ -4019,27 +4023,79 @@
   <!-- ========================================================= -->
   <div id="mobile-nav-blur" class="sm:hidden" aria-hidden="true"></div>
   <nav id="mobile-bottom-nav" class="sm:hidden" aria-label="Mobile navigation">
-    <button type="button" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" aria-label="Home">
+    <button type="button" class="nav-active" data-nav-section="home" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" aria-label="Home" aria-current="true">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V10"/></svg>
       <span>Home</span>
     </button>
-    <button type="button" onclick="document.getElementById('wallet-balances-card').scrollIntoView({behavior: 'smooth', block: 'start'})" aria-label="Balance">
+    <button type="button" data-nav-section="balance" onclick="document.getElementById('wallet-balances-card').scrollIntoView({behavior: 'smooth', block: 'start'})" aria-label="Balance">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
       <span>Balance</span>
     </button>
-    <button type="button" class="nav-add-btn" onclick="document.getElementById('tx-form').scrollIntoView({behavior: 'smooth', block: 'start'})" aria-label="Add entry">
+    <button type="button" class="nav-add-btn" data-nav-section="add" onclick="document.getElementById('tx-form').scrollIntoView({behavior: 'smooth', block: 'start'})" aria-label="Add entry">
       <span class="nav-add-circle"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v14M5 12h14"/></svg></span>
       <span>Add</span>
     </button>
-    <button type="button" onclick="document.getElementById('tx-history-card').scrollIntoView({behavior: 'smooth', block: 'start'})" aria-label="Transactions">
+    <button type="button" data-nav-section="transactions" onclick="document.getElementById('tx-history-card').scrollIntoView({behavior: 'smooth', block: 'start'})" aria-label="Transactions">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
       <span>Transactions</span>
     </button>
-    <button type="button" id="mobile-menu-btn" onclick="openMobileMenu(event)" aria-label="Menu">
+    <button type="button" id="mobile-menu-btn" data-nav-section="menu" onclick="openMobileMenu(event)" aria-label="Menu">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
       <span>Menu</span>
     </button>
   </nav>
+
+  <script>
+    // Mobile nav active state: brighten the tapped button, then keep it in
+    // sync with the section the user scrolls/swipes to.
+    (function initMobileNavActive() {
+      const nav = document.getElementById('mobile-bottom-nav');
+      if (!nav) return;
+      const buttons = [...nav.querySelectorAll('[data-nav-section]')];
+      const sections = [
+        ['balance', document.getElementById('wallet-balances-card')],
+        ['add', document.getElementById('tx-form')],
+        ['transactions', document.getElementById('tx-history-card')]
+      ];
+      let lockedUntil = 0;
+      let ticking = false;
+
+      function setActive(name) {
+        buttons.forEach(btn => {
+          const active = btn.dataset.navSection === name;
+          btn.classList.toggle('nav-active', active);
+          if (active) btn.setAttribute('aria-current', 'true');
+          else btn.removeAttribute('aria-current');
+        });
+      }
+
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          setActive(btn.dataset.navSection);
+          lockedUntil = Date.now() + 1000;
+        });
+      });
+
+      function updateFromScroll() {
+        ticking = false;
+        if (Date.now() < lockedUntil) return;
+        const line = Math.min(180, window.innerHeight * 0.35);
+        let current = 'home';
+        sections.forEach(([name, el]) => {
+          if (el && el.offsetParent !== null && el.getBoundingClientRect().top <= line) current = name;
+        });
+        setActive(current);
+      }
+
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          ticking = true;
+          window.requestAnimationFrame(updateFromScroll);
+        }
+      }, { passive: true });
+      updateFromScroll();
+    })();
+  </script>
 
 </body>
 </html>
