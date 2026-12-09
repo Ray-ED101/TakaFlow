@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TakaFlow" />
-  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="theme-color" content="#000000" />
   <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="512x512" href="" />
   <!-- Custom TakaFlow Browser Tab Favicon -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231d4ed8'/%3E%3Cstop offset='100%25' stop-color='%234338ca'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='16' fill='url(%23g)'/%3E%3Cpath d='M12 46 C22 52, 33 38, 44 42 C49 44, 53 40, 55 36' fill='none' stroke='%2334d399' stroke-width='4.5' stroke-linecap='round'/%3E%3Ctext x='31' y='42' text-anchor='middle' font-family='Inter,sans-serif' font-weight='900' font-size='36' fill='%23ffffff'%3E%E0%A7%B3%3C/text%3E%3C/svg%3E" />
@@ -21,13 +21,13 @@
         canvas.height = 512;
         const ctx = canvas.getContext('2d');
         const grad = ctx.createLinearGradient(0, 0, 512, 512);
-        grad.addColorStop(0, '#1d4ed8');
-        grad.addColorStop(1, '#4338ca');
+        grad.addColorStop(0, '#000000');
+        grad.addColorStop(1, '#000000');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 512, 512);
 
         // Cash-flow emerald wave
-        ctx.strokeStyle = '#34d399';
+        ctx.strokeStyle = '#0a84ff';
         ctx.lineWidth = 26;
         ctx.lineCap = 'round';
         ctx.beginPath();
@@ -37,7 +37,7 @@
         ctx.stroke();
 
         // Bold Taka (৳) glyph
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = '#0a84ff';
         ctx.font = '900 260px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -715,6 +715,204 @@
         #mobile-bottom-nav, #mobile-bottom-nav button, #mobile-bottom-nav button span { transition: none; }
       }
     }
+
+    /* ========================================================= */
+    /* iOS APP THEME (default web theme)                         */
+    /* Absolute black / pure white, plain ink-tinted cards,      */
+    /* system-blue accent, glass reserved for the bottom nav.    */
+    /* Legacy theme remains available and is excluded below.     */
+    /* ========================================================= */
+    html:not(.legacy-theme) {
+      --ios-ink: #121726;
+      --ios-muted: rgba(18, 23, 38, 0.55);
+      --ios-card: rgba(18, 23, 38, 0.05);
+      --ios-card-strong: rgba(18, 23, 38, 0.08);
+      --ios-border: rgba(18, 23, 38, 0.10);
+      --ios-blue: #007aff;
+      --ios-green: #34c759;
+      --ios-pink: #ff2d55;
+      --ios-red: #ff3b30;
+      --ios-orange: #ff9500;
+    }
+    html.dark:not(.legacy-theme) {
+      --ios-ink: #ffffff;
+      --ios-muted: rgba(255, 255, 255, 0.55);
+      --ios-card: rgba(255, 255, 255, 0.05);
+      --ios-card-strong: rgba(255, 255, 255, 0.08);
+      --ios-border: rgba(255, 255, 255, 0.10);
+      --ios-blue: #0a84ff;
+      --ios-green: #30d158;
+      --ios-pink: #ff375f;
+      --ios-red: #ff453a;
+      --ios-orange: #ff9f0a;
+      color-scheme: dark;
+    }
+    html:not(.legacy-theme) body {
+      background-color: #ffffff;
+      color: var(--ios-ink);
+    }
+    html.dark:not(.legacy-theme) body { background-color: #000000; }
+    html:not(.legacy-theme) .liquid-canvas { display: none !important; }
+    html:not(.legacy-theme) #user-dropdown-menu > div:has(#tod-active-badge) { display: none !important; }
+
+    /* Plain iOS cards: no ambient glass, blur, caustics or shadows. */
+    html:not(.legacy-theme) .liquid-glass,
+    html:not(.legacy-theme) .liquid-glass-elevated {
+      background: var(--ios-card) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: 1px solid var(--ios-border) !important;
+      box-shadow: none !important;
+    }
+    html:not(.legacy-theme) .liquid-glass::before,
+    html:not(.legacy-theme) .liquid-glass::after { display: none !important; }
+    html:not(.legacy-theme) .liquid-glass:hover,
+    html.dark:not(.legacy-theme) .liquid-glass:hover { background: var(--ios-card) !important; }
+    html:not(.legacy-theme) .liquid-glass-nested {
+      background: var(--ios-card) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: 1px solid var(--ios-border) !important;
+      box-shadow: none !important;
+    }
+    html:not(.legacy-theme) .liquid-input {
+      background: var(--ios-card) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: 1px solid var(--ios-border) !important;
+      box-shadow: none !important;
+      color: var(--ios-ink) !important;
+    }
+    html:not(.legacy-theme) .liquid-input:focus {
+      background: var(--ios-card-strong) !important;
+      border-color: var(--ios-blue) !important;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--ios-blue) 28%, transparent) !important;
+      outline: none !important;
+    }
+    html:not(.legacy-theme) .liquid-pill {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      box-shadow: none !important;
+    }
+    html:not(.legacy-theme) select option {
+      background-color: #ffffff;
+      color: #121726;
+    }
+    html.dark:not(.legacy-theme) select option {
+      background-color: #000000;
+      color: #ffffff;
+    }
+
+    /* The iOS top bar is page content, not a floating glass card. */
+    html:not(.legacy-theme) #main-header > div {
+      background: transparent !important;
+      border-color: transparent !important;
+    }
+    html:not(.legacy-theme) #auth-screen,
+    html:not(.legacy-theme) #confirm-modal {
+      background: rgba(0, 0, 0, 0.55) !important;
+      backdrop-filter: blur(18px) !important;
+      -webkit-backdrop-filter: blur(18px) !important;
+    }
+    html:not(.legacy-theme) #auth-screen .liquid-glass-elevated,
+    html:not(.legacy-theme) #confirm-modal .liquid-glass-elevated,
+    html:not(.legacy-theme) #user-dropdown-menu {
+      background: #ffffff !important;
+      border: 1px solid var(--ios-border) !important;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18) !important;
+    }
+    html.dark:not(.legacy-theme) #auth-screen .liquid-glass-elevated,
+    html.dark:not(.legacy-theme) #confirm-modal .liquid-glass-elevated,
+    html.dark:not(.legacy-theme) #user-dropdown-menu {
+      background: #0f0f10 !important;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65) !important;
+    }
+
+    /* Neutral text and borders, matching ink / ink-at-55% on iOS. */
+    html:not(.legacy-theme) [class~="text-slate-900"],
+    html:not(.legacy-theme) [class~="text-slate-800"],
+    html:not(.legacy-theme) [class~="text-slate-700"],
+    html.dark:not(.legacy-theme) [class~="dark:text-white"],
+    html.dark:not(.legacy-theme) [class~="dark:text-slate-100"],
+    html.dark:not(.legacy-theme) [class~="dark:text-slate-200"] { color: var(--ios-ink) !important; }
+    html:not(.legacy-theme) [class~="text-slate-600"],
+    html:not(.legacy-theme) [class~="text-slate-500"],
+    html:not(.legacy-theme) [class~="text-slate-400"],
+    html.dark:not(.legacy-theme) [class~="dark:text-slate-300"],
+    html.dark:not(.legacy-theme) [class~="dark:text-slate-400"],
+    html.dark:not(.legacy-theme) [class~="dark:text-slate-500"] { color: var(--ios-muted) !important; }
+    html:not(.legacy-theme) [class*="border-slate-"],
+    html:not(.legacy-theme) [class*="border-white/"],
+    html.dark:not(.legacy-theme) [class*="dark:border-slate-"],
+    html.dark:not(.legacy-theme) [class*="dark:border-white/"] { border-color: var(--ios-border) !important; }
+    html:not(.legacy-theme) [class~="bg-white/45"],
+    html:not(.legacy-theme) [class~="bg-white/50"],
+    html:not(.legacy-theme) [class~="bg-slate-100"],
+    html:not(.legacy-theme) [class~="bg-slate-200"],
+    html.dark:not(.legacy-theme) [class~="dark:bg-slate-800/45"],
+    html.dark:not(.legacy-theme) [class~="dark:bg-slate-800/60"],
+    html.dark:not(.legacy-theme) [class~="dark:bg-slate-800"],
+    html.dark:not(.legacy-theme) [class~="dark:bg-slate-900"] { background-color: var(--ios-card) !important; }
+
+    /* Apple system accent colours. */
+    html:not(.legacy-theme) [class~="bg-blue-600"],
+    html:not(.legacy-theme) [class~="bg-blue-500"],
+    html:not(.legacy-theme) [class~="bg-blue-700"],
+    html:not(.legacy-theme) [class~="bg-brand-600"],
+    html:not(.legacy-theme) [class~="bg-brand-500"] { background-color: var(--ios-blue) !important; }
+    html:not(.legacy-theme) [class~="text-blue-600"],
+    html:not(.legacy-theme) [class~="text-blue-500"],
+    html.dark:not(.legacy-theme) [class~="dark:text-blue-400"],
+    html.dark:not(.legacy-theme) [class~="dark:text-blue-300"] { color: var(--ios-blue) !important; }
+    html:not(.legacy-theme) [class~="text-emerald-600"],
+    html:not(.legacy-theme) [class~="text-emerald-500"],
+    html.dark:not(.legacy-theme) [class~="dark:text-emerald-400"] { color: var(--ios-green) !important; }
+    html:not(.legacy-theme) [class~="text-rose-600"],
+    html:not(.legacy-theme) [class~="text-rose-500"],
+    html.dark:not(.legacy-theme) [class~="dark:text-rose-400"] { color: var(--ios-pink) !important; }
+    html:not(.legacy-theme) [class~="bg-emerald-600"],
+    html:not(.legacy-theme) [class~="bg-emerald-500"] { background-color: var(--ios-green) !important; }
+    html:not(.legacy-theme) [class~="bg-rose-600"],
+    html:not(.legacy-theme) [class~="bg-rose-500"] { background-color: var(--ios-pink) !important; }
+    html:not(.legacy-theme) #month-strip-container button[class*="bg-blue-600"] {
+      background-color: var(--ios-blue) !important;
+      color: #ffffff !important;
+    }
+    html:not(.legacy-theme) #month-strip-container button:not([class*="bg-blue-600"]),
+    html:not(.legacy-theme) #month-actions button {
+      background-color: var(--ios-card) !important;
+      border: 1px solid var(--ios-border) !important;
+      color: var(--ios-ink) !important;
+    }
+
+    /* Glass is reserved for the floating bottom navigation, as on iOS. */
+    @media (max-width: 639px) {
+      html:not(.legacy-theme) #mobile-nav-blur { display: none !important; }
+      html:not(.legacy-theme) #mobile-bottom-nav {
+        background: rgba(255, 255, 255, 0.55) !important;
+        backdrop-filter: blur(24px) saturate(160%) !important;
+        -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+        border: 1px solid rgba(18, 23, 38, 0.10) !important;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.14) !important;
+      }
+      html.dark:not(.legacy-theme) #mobile-bottom-nav {
+        background: rgba(0, 0, 0, var(--lg-tint, 0.10)) !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45) !important;
+      }
+      html:not(.legacy-theme) #mobile-bottom-nav::after { display: none !important; }
+      html:not(.legacy-theme) #mobile-bottom-nav button { color: var(--ios-muted) !important; }
+      html:not(.legacy-theme) #mobile-bottom-nav button:active {
+        background: var(--ios-card-strong) !important;
+        color: var(--ios-ink) !important;
+      }
+      html:not(.legacy-theme) #mobile-bottom-nav .nav-add-circle {
+        background: transparent !important;
+        color: var(--ios-ink) !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+    }
   </style>
 </head>
 <body class="text-slate-900 dark:text-slate-100 min-h-screen antialiased selection:bg-blue-500 selection:text-white">
@@ -1056,7 +1254,7 @@
                   <span class="text-[10px] uppercase tracking-wider text-blue-600 dark:text-blue-400">Liquid Glass</span>
                   <span class="flex items-center gap-1">Solid</span>
                 </div>
-                <input id="liquid-glass-slider" type="range" min="6" max="100" value="18" oninput="updateLiquidGlassTint(this.value)" class="apple-glass-slider w-full" aria-label="Liquid Glass Clear to Solid Slider" />
+                <input id="liquid-glass-slider" type="range" min="6" max="100" value="10" oninput="updateLiquidGlassTint(this.value)" class="apple-glass-slider w-full" aria-label="Liquid Glass Clear to Solid Slider" />
               </div>
 
               <!-- Dynamic Time-of-Day Ambient Sky Selector -->
@@ -3668,7 +3866,7 @@
       appState.currencySymbol = savedCurrencySymbol;
       applyCurrencyUIState();
 
-      const tintVal = localStorage.getItem('takaflow_glass_tint') || '18';
+      const tintVal = localStorage.getItem('takaflow_glass_tint') || '10';
       const sliderEl = document.getElementById('liquid-glass-slider');
       if (sliderEl) sliderEl.value = String(tintVal);
       window.updateLiquidGlassTint(tintVal);
