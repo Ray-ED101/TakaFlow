@@ -1757,6 +1757,15 @@
       setDoc,
       onSnapshot
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+    import {
+      escapeHtml,
+      formatMoney,
+      parseFirebaseConfig,
+      safeId,
+      sanitizeAmount,
+      sanitizeDate,
+      sanitizeText
+    } from './src/utils.js';
 
     // =========================================================================
     // FIREBASE CONFIGURATION
@@ -1812,32 +1821,6 @@
         return 'salary_allowance';
       }
       return 'other_expense';
-    }
-
-    // XSS hardening: escape anything user-controlled before innerHTML.
-    function escapeHtml(value) {
-      return String(value ?? '').replace(/[&<>"'\/]/g, (c) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '/': '&#x2F;'
-      }[c]));
-    }
-
-    // IDs used inside onclick="...('id')" handlers: allow only safe characters.
-    function safeId(value) {
-      return String(value ?? '').replace(/[^A-Za-z0-9_-]/g, '');
-    }
-
-    function sanitizeText(value, maxLen = 200) {
-      return String(value ?? '').trim().slice(0, maxLen);
-    }
-
-    function sanitizeDate(value, fallback) {
-      const s = String(value || '');
-      return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : fallback;
-    }
-
-    function sanitizeAmount(value) {
-      const n = Number(value);
-      return Number.isFinite(n) ? n : 0;
     }
 
     function sanitizeTransaction(raw, idx) {
@@ -1904,15 +1887,6 @@
     // keys into this HTML. If no valid config is present, Firebase stays
     // disabled and the app runs local-only; it must not crash.
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'takaflow-bd';
-    const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: '',
-      authDomain: '',
-      projectId: '',
-      storageBucket: '',
-      messagingSenderId: '',
-      appId: ''
-    };
-
     let firebaseEnabled = false;
     let firebaseConfigValid = false;
     let auth = null;
@@ -1920,15 +1894,8 @@
     let googleProvider = null;
 
     function resolveFirebaseConfig() {
-      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-        try {
-          const parsed = JSON.parse(__firebase_config);
-          if (parsed && parsed.apiKey && parsed.projectId && parsed.authDomain) {
-            return parsed;
-          }
-        } catch {}
-      }
-      return null;
+      const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
+      return parseFirebaseConfig(rawConfig);
     }
 
     function initFirebaseClient(cfg) {
@@ -2044,11 +2011,10 @@
     };
 
     function formatBDT(amount) {
-      const num = Number(amount) || 0;
-      const sign = num < 0 ? '-' : '';
-      const sym = getCurrencySymbol();
-      const locale = getCurrencyCode() === 'BDT' || getCurrencyCode() === 'INR' ? 'en-IN' : 'en-US';
-      return `${sign}${sym}${Math.abs(num).toLocaleString(locale, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+      return formatMoney(amount, {
+        symbol: getCurrencySymbol(),
+        code: getCurrencyCode()
+      });
     }
 
     const TOD_THEMES = {
