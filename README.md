@@ -87,3 +87,10 @@ New shared logic should go in `src/` with tests in `tests/` where practical.
 
 GitHub Pages serves the `main` branch from the repository root. Pushing to
 `main` updates the live site after GitHub Pages finishes deploying.
+
+## License
+
+Copyright (C) 2026 Rayed Mohammad Hannan
+
+TakaFlow is free software, licensed under the GNU Affero General Public
+License v3.0. See [LICENSE](LICENSE) for the full text.
